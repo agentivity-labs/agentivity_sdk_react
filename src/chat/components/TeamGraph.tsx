@@ -112,10 +112,12 @@ const frameOf = (width: number, height: number): Frame => ({
   width,
   height,
   center: { x: width / 2, y: height / 2 },
-  // The ring follows the box, but never stretches past 1.4 : 1 — a tall, narrow box gets a centered constellation, not a thread.
+  // The ring follows the box, but never stretches past 1.4 : 1 either way — a tall, narrow box gets a centered constellation,
+  // not a thread, and a wide, low one no links stretched across it.
   ring: (() => {
-    const x = Math.max(width / 2 - 48, 100);
-    return { x, y: Math.min(Math.max(height / 2 - 58, 85), x * 1.4) };
+    const roomY = Math.max(height / 2 - 58, 85);
+    const x = Math.min(Math.max(width / 2 - 48, 100), roomY * 1.4);
+    return { x, y: Math.min(roomY, x * 1.4) };
   })(),
 });
 
