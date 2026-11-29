@@ -93,6 +93,8 @@ interface Branch {
   /** The group's name as written by the team editor. */
   name?: string;
   junction?: Point;
+  /** Where the group's badge is set: beside its junction, or for a group of one, at that place beside its link. */
+  badge?: Point;
   /** Direction of the junction from the center, in radians. */
   angle: number;
   members: Placed[];
@@ -173,8 +175,8 @@ function arrowHead(tip: Point, control: Point): string {
 
 /**
  * Lays the members out as a constellation: each group gets an angular sector of the ring in proportion to its size, a
- * junction dot on the way to it, and its members spread across the sector. A member without a group is its own sector,
- * linked straight to the hub.
+ * junction dot on the way to it, and its members spread across the sector. A member without a group, or alone in its group,
+ * is its own sector, linked straight to the hub.
  */
 function layout(others: AgUiTeamMember[], frame: Frame): Branch[] {
   const units: AgUiTeamMember[][] = [];
@@ -190,7 +192,10 @@ function layout(others: AgUiTeamMember[], frame: Frame): Branch[] {
     const grouped = !!teamGroupKey(unit[0]!.group);
     const sector = (2 * Math.PI * unit.length) / total;
     const middle = cursor + sector / 2;
-    const junction = grouped ? onRing(frame, middle, JUNCTION) : undefined;
+    // A group of one member has nothing to branch: its member is linked straight to the hub (a junction for one member read
+    // as a second link). Its badge stays, where the junction would be, beside that link.
+    const badge = grouped ? onRing(frame, middle, JUNCTION) : undefined;
+    const junction = unit.length > 1 ? badge : undefined;
     const members = unit.map((member, i) => {
       const angle = cursor + (sector * (i + 0.5)) / unit.length;
       const flare = unit.length > 1 ? (angle - middle) / sector : 0;
@@ -199,7 +204,7 @@ function layout(others: AgUiTeamMember[], frame: Frame): Branch[] {
       return { member, at: onRing(frame, angle, scale), from: junction ?? frame.center, bend: junction ? -flare * 0.9 : 0.12 };
     });
     cursor += sector;
-    return { key: grouped ? teamGroupKey(unit[0]!.group) : undefined, name: grouped ? unit[0]!.group?.trim() : undefined, junction, angle: middle, members };
+    return { key: grouped ? teamGroupKey(unit[0]!.group) : undefined, name: grouped ? unit[0]!.group?.trim() : undefined, junction, badge, angle: middle, members };
   });
 }
 
@@ -455,7 +460,7 @@ export function TeamGraph({ controller, members, hubMemberId, topology: topology
               <path key={`edge-${member.memberEntityId}`} className="ag-team-graph__edge" data-status={statuses.get(member.memberEntityId) ?? 'idle'} d={curve(from, at, bend)} />
               ))}
             {branch.junction && <circle className="ag-team-graph__junction" data-status={litStatus(branch)} cx={branch.junction.x} cy={branch.junction.y} r={2.6} />}
-            {branch.junction && branch.name && <GroupLabel branch={branch} count={branch.members.length + (withHub ? 1 : 0)} />}
+            {branch.badge && branch.name && <GroupLabel branch={branch} count={branch.members.length + (withHub ? 1 : 0)} />}
           </g>
         );
       })}
@@ -624,7 +629,7 @@ function ZoneMelt({ id, frame }: { id: string; frame: Frame }) {
 
 /** The group's badge — a pill with its color, its name in capitals and its size — set beside its junction, clear of the links. */
 function GroupLabel({ branch, count }: { branch: Branch; count: number }) {
-  const j = branch.junction!;
+  const j = branch.badge!;
   const width = pillWidth(branch.name!);
   const px = -Math.sin(branch.angle);
   const py = Math.cos(branch.angle);

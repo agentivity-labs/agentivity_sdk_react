@@ -113,7 +113,7 @@ describe('TeamGraph', () => {
     expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(0);
   });
 
-  it('draws one branch per group — a junction, its name in capitals and a link to each member — and a hub link per group', () => {
+  it('draws one branch per group of several — a junction, its name in capitals and a link to each member — and a hub link to it; a group of one is linked straight to the hub, its badge beside that link', () => {
     const controller = new ChatController();
     const grouped: AgUiTeamMember[] = [
       { memberEntityId: 'hub', displayName: 'Manager' },
@@ -124,12 +124,13 @@ describe('TeamGraph', () => {
     ];
     const { container } = render(<TeamGraph controller={controller} members={grouped} hubMemberId="hub" />);
 
-    expect(container.querySelectorAll('.ag-team-graph__junction')).toHaveLength(2);
-    // Each group has a soft zone behind its members; a member without a group has none.
+    // Advice has one member: no junction, one link from the hub (a junction for one member read as a second link), its badge kept.
+    expect(container.querySelectorAll('.ag-team-graph__junction')).toHaveLength(1);
+    // Each group has a soft zone behind its members, Advice too; a member without a group has none.
     expect(container.querySelectorAll('.ag-team-graph__zone')).toHaveLength(2);
     expect([...container.querySelectorAll('.ag-team-graph__group')].map((g) => g.textContent)).toEqual(['BOOKING', 'ADVICE']);
-    // 4 members linked to their junction (or, ungrouped, to the hub) + one link from the hub to each of the 2 junctions.
-    expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(6);
+    // 4 members linked to their junction (or straight to the hub) + one link from the hub to Booking's junction.
+    expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(5);
     // A branch wears its group's color.
     expect((container.querySelector('.ag-team-graph__branch') as SVGElement).style.color).not.toBe('');
   });
