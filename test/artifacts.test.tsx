@@ -55,9 +55,9 @@ describe('artifact widgets smoke test', () => {
     expect(onSubmit).toHaveBeenCalledWith('Choice: Alpha');
   });
 
-  it('buildArtifactsRegistry contains all 22 built-in types', () => {
+  it('buildArtifactsRegistry contains all 23 built-in types', () => {
     const registry = buildArtifactsRegistry();
-    expect(Object.keys(registry)).toHaveLength(22);
+    expect(Object.keys(registry)).toHaveLength(23);
     expect(registry['BarChart']).toBeDefined();
     expect(registry['QuestionForm']).toBeDefined();
   });

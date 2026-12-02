@@ -62,8 +62,8 @@ export function ChatMessageBubble({ message, widgetRegistry, enabled = false, on
     return <div className={cx('ag-chat-system-message', className)}>{message.text}</div>;
   }
 
-  const dimStyle = (builder: AgUiComponentBuilder) =>
-    enabled || isDisplayWidget(builder) ? undefined : ({ opacity: 0.55, pointerEvents: 'none' } as const);
+  const dimStyle = (builder: AgUiComponentBuilder, props: Record<string, unknown>) =>
+    enabled || isDisplayWidget(builder, props) ? undefined : ({ opacity: 0.55, pointerEvents: 'none' } as const);
   const submitProps = onWidgetSubmit ? { __onSubmit: onWidgetSubmit } : {};
 
   // Multi-block messages (e.g. intro text + a widget in one call). Rendered
@@ -81,7 +81,7 @@ export function ChatMessageBubble({ message, widgetRegistry, enabled = false, on
               const builder = widgetRegistry?.[block.type];
               if (!builder) return null;
               return (
-                <div key={i} className="ag-chat-widget-block" style={dimStyle(builder)}>
+                <div key={i} className="ag-chat-widget-block" style={dimStyle(builder, block.widgetProps ?? {})}>
                   {builder({ ...block.widgetProps, ...submitProps })}
                 </div>
               );
@@ -104,7 +104,7 @@ export function ChatMessageBubble({ message, widgetRegistry, enabled = false, on
         <>
           {speakerLabel}
           <div className={cx('ag-chat-bubble-row ag-chat-bubble-row--assistant', className)}>
-            <div className="ag-chat-widget-block" style={dimStyle(builder)}>
+            <div className="ag-chat-widget-block" style={dimStyle(builder, baseProps)}>
               {builder({ ...baseProps, ...submitProps })}
             </div>
           </div>

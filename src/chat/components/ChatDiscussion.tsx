@@ -220,10 +220,11 @@ export function ChatDiscussion({
   // A display widget (a chart, a cover image) is skipped: arriving after the question, it must not
   // take the question's place and leave the real one read-only.
   const lastWidgetIndex = useMemo(() => {
-    const asks = (type: unknown) => typeof type === 'string' && !isDisplayWidget(widgetRegistry?.[type]);
+    const asks = (type: unknown, props: unknown) =>
+      typeof type === 'string' && !isDisplayWidget(widgetRegistry?.[type], props && typeof props === 'object' ? (props as Record<string, unknown>) : {});
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i]!;
-      if ((m.blocks && m.blocks.some((b) => b.type !== 'text' && asks(b.type))) || asks(m.metadata?.['widgetType'])) return i;
+      if ((m.blocks && m.blocks.some((b) => b.type !== 'text' && asks(b.type, b.widgetProps))) || asks(m.metadata?.['widgetType'], m.metadata?.['widgetProps'])) return i;
     }
     return -1;
   }, [messages, widgetRegistry]);

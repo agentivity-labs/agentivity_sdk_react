@@ -29,7 +29,7 @@ counterpart:
   rendering (`react-markdown` + `remark-gfm`). Voice recording uses `MediaRecorder` directly (no
   live waveform — just a "recording…" state, since the Whisper backend accepts the container
   `MediaRecorder` produces without needing raw-PCM wrapping).
-- **Artifacts** — all 20 built-in widgets (5 charts, 3 data, 2 code, 2 status, math, SVG, 6
+- **Artifacts** — all 20 built-in widgets (5 charts, 4 data incl. `Table`, 2 code, 2 status, math, SVG, 6
   interaction), theme + 13 presets, registry/bundle. Charts are hand-rolled SVG (no charting
   library dependency); code highlighting uses `highlight.js`; math uses `KaTeX`.
 - **Theming — one source for every widget.** `ArtifactsThemeData.colors` (a flat

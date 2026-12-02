@@ -197,6 +197,8 @@ export { RadarChart } from './artifacts/components/charts/RadarChart.js';
 export { MetricCard } from './artifacts/components/data/MetricCard.js';
 export { StatGrid } from './artifacts/components/data/StatGrid.js';
 export { KeyValue } from './artifacts/components/data/KeyValue.js';
+export { Table, tableAsks } from './artifacts/components/data/Table.js';
+export type { TableComponentProps } from './artifacts/components/data/Table.js';
 
 // ── Artifacts: code ───────────────────────────────────────────────────────────
 export { CodeBlock } from './artifacts/components/code/CodeBlock.js';
