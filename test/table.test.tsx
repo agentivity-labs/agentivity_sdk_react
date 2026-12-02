@@ -36,7 +36,7 @@ describe('Table widget', () => {
       />,
     );
     expect(screen.getByText('Invoices')).toBeInTheDocument();
-    expect(screen.getByText('This month')).toBeInTheDocument();
+    expect(screen.getByText('4 rows · This month')).toBeInTheDocument();
     for (const c of columns) expect(screen.getByRole('columnheader', { name: new RegExp(c.label) })).toBeInTheDocument();
     expect(container.querySelector('tr[data-row="a"]')!.children[1]!.textContent).toBe((1234567).toLocaleString());
     expect(screen.getByText('Paid').getAttribute('data-tone')).toBe('success');
@@ -47,7 +47,6 @@ describe('Table widget', () => {
     expect(screen.getAllByRole('progressbar').map((p) => p.getAttribute('aria-valuenow'))).toEqual(['40', '100']);
     expect(screen.getByText('n/a')).toBeInTheDocument();
     expect(bodyRows(container)).toEqual(['a', 'b', 'c', 'd']);
-    expect(screen.getByText('4 rows')).toBeInTheDocument();
   });
 
   it('shows the empty text when there is no row', () => {
@@ -94,7 +93,7 @@ describe('Table widget', () => {
     );
     const groups = [...container.querySelectorAll('tr[data-group]')];
     expect(groups.map((g) => g.getAttribute('data-group'))).toEqual(['Beta', 'Alpha']);
-    expect(within(groups[0] as HTMLElement).getByText('(2)')).toBeInTheDocument();
+    expect(within(groups[0] as HTMLElement).getByText('· 2')).toBeInTheDocument();
     expect(bodyRows(container)).toEqual(['b1', 'b2', 'a1']);
     fireEvent.click(screen.getByRole('columnheader', { name: /Name/ }));
     expect(bodyRows(container)).toEqual(['b2', 'b1', 'a1']);

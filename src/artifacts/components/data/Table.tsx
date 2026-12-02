@@ -1,5 +1,4 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArtifactCard } from '../ArtifactCard.js';
 import { MarkdownBody } from '../../../ag-ui/components/MarkdownBody.js';
 import { withAlpha } from '../../color-utils.js';
 import { isDisplayWidget, type AgUiWidgetRegistry } from '../../widget-registry.js';
@@ -222,11 +221,10 @@ function CellView({ cell, registry }: { cell: Cell; registry?: AgUiWidgetRegistr
             display: 'inline-block',
             padding: '1px 8px',
             borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 600,
+            fontSize: 11.5,
+            fontWeight: 500,
             color,
             background: withAlpha(color, 0.12),
-            border: `1px solid ${withAlpha(color, 0.3)}`,
             whiteSpace: 'nowrap',
           }}
         >
@@ -282,16 +280,19 @@ function DetailView({ detail, registry }: { detail: unknown; registry?: AgUiWidg
 }
 
 function buttonStyle(tone: TableAction['tone'], disabled: boolean): CSSProperties {
+  // Small buttons inside the rows: they should not weigh more than the cells.
   const base: CSSProperties = {
-    padding: '3px 10px',
-    borderRadius: 5,
-    fontSize: 12,
-    lineHeight: 1.4,
+    height: 24,
+    padding: '0 8px',
+    borderRadius: 6,
+    fontSize: 11.5,
+    fontWeight: 500,
+    lineHeight: '22px',
     cursor: disabled ? 'default' : 'pointer',
     opacity: disabled ? 0.5 : 1,
     whiteSpace: 'nowrap',
   };
-  if (tone === 'primary') return { ...base, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'var(--ag-on-primary, #ffffff)' };
+  if (tone === 'primary') return { ...base, border: '1px solid transparent', background: 'var(--ag-on-surface, #0f172a)', color: 'var(--ag-surface, #ffffff)' };
   if (tone === 'danger') return { ...base, border: `1px solid ${withAlpha(TONE_COLOR.danger, 0.5)}`, background: 'none', color: TONE_COLOR.danger };
   return { ...base, border: `1px solid ${BORDER}`, background: 'none', color: 'inherit' };
 }
@@ -378,16 +379,20 @@ export function Table({ props, registry }: TableComponentProps) {
   }
 
   const colCount = columns.length + (hasDetail ? 1 : 0) + (hasActions ? 1 : 0);
-  const cellPad: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${BORDER}`, verticalAlign: 'middle' };
-  const headBg = 'var(--ag-surface-container-high, #f1f5f9)';
-
-  let stripe = 0;
+  const cellPad: CSSProperties = { padding: '10px 12px', borderBottom: `1px solid ${BORDER}`, verticalAlign: 'middle' };
+  const headBg = 'var(--ag-surface, #ffffff)';
+  const muted = 'var(--ag-on-surface-variant, #64748b)';
+  const summary = [rows.length === 0 ? null : `${rows.length} ${rows.length === 1 ? 'row' : 'rows'}`, caption].filter(Boolean).join(' · ');
 
   return (
-    <ArtifactCard title={title} type="Table" padding="0">
-      {caption && <div style={{ padding: '8px 12px 0', fontSize: 12, opacity: 0.6 }}>{caption}</div>}
-      <div style={{ overflow: 'auto', maxHeight: 420, margin: caption ? '8px 0 0' : 0 }}>
-        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: 12 }}>
+    // No card around it: a title line, then the table in one thin frame.
+    <div className="ag-artifact ag-table" data-artifact-type="Table" style={{ padding: '4px 0' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+        <span style={{ fontSize: 14.5, fontWeight: 600 }}>{title}</span>
+        {summary && <span style={{ fontSize: 12, color: muted }}>{summary}</span>}
+      </div>
+      <div style={{ overflow: 'auto', maxHeight: 420, border: `1px solid ${BORDER}`, borderRadius: 12 }}>
+        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: 13 }}>
           <thead>
             <tr>
               {hasDetail && <th aria-label="Details" style={{ ...cellPad, position: 'sticky', top: 0, zIndex: 1, background: headBg, width: 18, padding: '6px 0 6px 10px' }} />}
@@ -406,7 +411,9 @@ export function Table({ props, registry }: TableComponentProps) {
                       zIndex: 1,
                       background: headBg,
                       textAlign: textAlign(c.align),
-                      fontWeight: 600,
+                      fontWeight: 500,
+                      fontSize: 12,
+                      color: muted,
                       whiteSpace: 'nowrap',
                       cursor: c.sortable ? 'pointer' : 'default',
                       userSelect: 'none',
@@ -436,16 +443,16 @@ export function Table({ props, registry }: TableComponentProps) {
               <Fragment key={gi}>
                 {g.name != null && (
                   <tr data-group={g.name}>
-                    <td colSpan={colCount} style={{ ...cellPad, fontWeight: 600, background: 'var(--ag-surface-container-low, #f8fafc)' }}>
+                    <td colSpan={colCount} style={{ padding: '14px 12px 4px', fontSize: 12, fontWeight: 600, color: muted, borderBottom: `1px solid ${BORDER}` }}>
                       {g.name}
-                      <span style={{ marginLeft: 6, fontWeight: 400, opacity: 0.55 }}>({g.rows.length})</span>
+                      <span style={{ fontWeight: 400, opacity: 0.7 }}> · {g.rows.length}</span>
                     </td>
                   </tr>
                 )}
                 {g.rows.map(({ row, cells }) => {
                   const expandable = row.detail != null;
                   const isOpen = open.has(row.index);
-                  const bg = stripe++ % 2 === 1 ? 'var(--ag-surface-container-low, #f8fafc)' : undefined;
+                  const bg: string | undefined = undefined;
                   const actions = [...tableActions, ...row.actions];
                   const nodes: ReactNode[] = [
                     <tr
@@ -511,9 +518,6 @@ export function Table({ props, registry }: TableComponentProps) {
           </tbody>
         </table>
       </div>
-      <div style={{ padding: '6px 12px', fontSize: 11, opacity: 0.55, borderTop: `1px solid ${BORDER}` }}>
-        {rows.length} {rows.length === 1 ? 'row' : 'rows'}
-      </div>
-    </ArtifactCard>
+    </div>
   );
 }
