@@ -82,7 +82,7 @@ describe('ChatActivityIndicator', () => {
 
 describe('ChatDiscussion activity', () => {
   const chat = (controller: ChatController, props: Partial<Parameters<typeof ChatDiscussion>[0]> = {}) => (
-    <ChatDiscussion controller={controller} onSend={() => {}} showActivityIndicator {...props} />
+    <ChatDiscussion controller={controller} onSend={() => {}} {...props} />
   );
 
   it('is on by default, with the time it has been working', () => {
@@ -99,14 +99,6 @@ describe('ChatDiscussion activity', () => {
     act(() => controller.feedEvent(finished));
     expect(screen.queryByText('In progress…')).toBeNull();
     expect(document.querySelector('.ag-chat-activity__elapsed')).toBeNull();
-  });
-
-  it('can be turned off', () => {
-    const controller = new ChatController();
-    render(<ChatDiscussion controller={controller} onSend={() => {}} showActivityIndicator={false} />);
-    act(() => controller.feedEvent(started));
-    wait();
-    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('shows while the run works and goes when it finishes', () => {

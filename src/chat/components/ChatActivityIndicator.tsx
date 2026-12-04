@@ -40,8 +40,6 @@ export interface ChatActivityStyle {
   label?: (activity: ChatActivity) => string;
   /** False shows the mark alone. */
   showLabel?: boolean;
-  /** Shows how long it has been working, after the text ("2 min 41 s"), so a long wait reads as work going on. Default true. */
-  showElapsed?: boolean;
   className?: string;
 }
 
@@ -78,14 +76,13 @@ export function chatElapsedText(ms: number): string {
  * {@link ChatActivityStyle.delayMs}, and gone the moment it is not. The time counts from when the work started, as far as this
  * line knows: from when `activity` was set. React port of the Flutter SDK's `AgUiChatActivityIndicator`.
  *
- * {@link ChatDiscussion} places it above the input, by default; it is exported for layouts that put it elsewhere. Motion stops
+ * {@link ChatDiscussion} always places it above the input; it is exported for layouts that put it elsewhere. Motion stops
  * for people who asked their system for less of it.
  */
 export function ChatActivityIndicator({ activity, style = {}, render }: ChatActivityIndicatorProps) {
   const busy = activity !== undefined;
   const delayMs = style.delayMs ?? 300;
   const [due, setDue] = useState(busy && delayMs <= 0);
-  const showElapsed = style.showElapsed !== false;
   const [since, setSince] = useState<number | undefined>(busy ? Date.now() : undefined);
   const [now, setNow] = useState(() => Date.now());
 
@@ -112,16 +109,15 @@ export function ChatActivityIndicator({ activity, style = {}, render }: ChatActi
     const start = Date.now();
     setSince(start);
     setNow(start);
-    if (!showElapsed) return;
     const clock = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(clock);
-  }, [busy, showElapsed]);
+  }, [busy]);
 
   if (!activity || !due) return null;
   if (render) return <>{render(activity)}</>;
 
   const animation = style.animation ?? 'spin';
-  const elapsed = showElapsed && since !== undefined ? chatElapsedText(now - since) : undefined;
+  const elapsed = since !== undefined ? chatElapsedText(now - since) : undefined;
   const text = chatActivityLabel(activity, style);
   const vars: Record<string, string> = {};
   if (style.color) vars['--ag-chat-activity-color'] = style.color;

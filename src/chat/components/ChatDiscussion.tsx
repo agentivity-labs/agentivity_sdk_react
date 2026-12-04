@@ -61,15 +61,6 @@ export interface ChatDiscussionProps {
    */
   showActiveMemberIndicator?: boolean;
   /**
-   * Shows a discreet "it is working" line at the end of the conversation (a small turning mark, "In progress…" or the team
-   * member at work, and the time it has been working) for as long as a run is in progress, and removes it the moment the run
-   * ends, fails, is stopped or asks something. On by default, for an agent, a workflow and a team alike: a long wait never
-   * looks like nothing happening. It follows the same signal as the stop button (`running` or `controller.isAwaitingResponse`) and appears only after
-   * `activityStyle.delayMs`, so a quick answer shows none. While a Team member is shown by
-   * {@link showActiveMemberIndicator}, that indicator stands in its place.
-   */
-  showActivityIndicator?: boolean;
-  /**
    * What the app says is going on ("Reading your files"), shown instead of the default text. Left out, the default applies:
    * the member at work when there is one, otherwise `activityStyle.thinkingLabel`.
    */
@@ -140,7 +131,6 @@ export function ChatDiscussion({
   onStop,
   running: runningProp,
   showActiveMemberIndicator = false,
-  showActivityIndicator = true,
   activityLabel,
   activityStyle,
   renderActivity,
@@ -316,24 +306,26 @@ export function ChatDiscussion({
       {(ended || offered) && <ChatConversationEnd kind={ended ? 'ended' : 'finished'} onContinue={goOn} onClose={client && followed ? () => void closeConversation() : undefined} onStartNew={onNewConversation ? () => onNewConversation(draft.current.trim()) : undefined} texts={conversationEndTexts} />}
 
       {/* A member that asked a question and waits for its answer is not at work: it says so again once the answer is on its way. */}
-      {showActiveMemberIndicator && activeMember && !teamAtWork && (!isHilActive || submittingHil) ? (
+      {showActiveMemberIndicator && activeMember && !teamAtWork && (!isHilActive || submittingHil) && (
         <ChatActiveMemberIndicator member={activeMember} resolveMemberAvatar={resolveMemberAvatar} />
-      ) : (
-        showActivityIndicator && (
-          // Always mounted while the option is on, so that it keeps its own delay; it renders nothing when idle.
-          <ChatActivityIndicator
-            // Busy is what the stop button goes by. A question waiting for its answer is not work in progress; one whose
-            // answer is on its way is.
-            activity={
-              (runningProp === true || awaiting) && (!isHilActive || submittingHil)
-                ? { label: activityLabel, stepName: currentStep, memberEntityId: activeMember?.memberEntityId, memberName: activeMember?.displayName }
-                : undefined
-            }
-            style={activityStyle}
-            render={renderActivity}
-          />
-        )
       )}
+
+      {/* The line that says a run is at work, at the end of the conversation: always there, for an agent, a workflow and a team
+          alike, so a long wait never looks like nothing happening. A small turning ring, "In progress…" or the team member at
+          work, and the time it has been working; gone the moment the run answers, ends, fails, is stopped or asks something.
+          It follows the same signal as the stop button and shows only after activityStyle.delayMs, so a quick answer shows
+          none. Always mounted, so that it keeps its own delay; it renders nothing when idle. */}
+      <ChatActivityIndicator
+        // Busy is what the stop button goes by. A question waiting for its answer is not work in progress; one whose answer
+        // is on its way is.
+        activity={
+          (runningProp === true || awaiting) && (!isHilActive || submittingHil)
+            ? { label: activityLabel, stepName: currentStep, memberEntityId: activeMember?.memberEntityId, memberName: activeMember?.displayName }
+            : undefined
+        }
+        style={activityStyle}
+        render={renderActivity}
+      />
 
       <div className="ag-chat-discussion__input">
         <ChatInput
