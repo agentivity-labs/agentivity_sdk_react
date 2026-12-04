@@ -61,9 +61,10 @@ export interface ChatDiscussionProps {
    */
   showActiveMemberIndicator?: boolean;
   /**
-   * Shows a discreet "it is working" line (a small moving mark and a short text) above the input for as long as a run is
-   * in progress, and removes it the moment the run ends, fails, is stopped or asks something. Off by default. It follows the
-   * same signal as the stop button (`running` or `controller.isAwaitingResponse`) and appears only after
+   * Shows a discreet "it is working" line at the end of the conversation (a small turning mark, "In progress…" or the team
+   * member at work, and the time it has been working) for as long as a run is in progress, and removes it the moment the run
+   * ends, fails, is stopped or asks something. On by default, for an agent, a workflow and a team alike: a long wait never
+   * looks like nothing happening. It follows the same signal as the stop button (`running` or `controller.isAwaitingResponse`) and appears only after
    * `activityStyle.delayMs`, so a quick answer shows none. While a Team member is shown by
    * {@link showActiveMemberIndicator}, that indicator stands in its place.
    */
@@ -139,7 +140,7 @@ export function ChatDiscussion({
   onStop,
   running: runningProp,
   showActiveMemberIndicator = false,
-  showActivityIndicator = false,
+  showActivityIndicator = true,
   activityLabel,
   activityStyle,
   renderActivity,
@@ -315,7 +316,7 @@ export function ChatDiscussion({
       {(ended || offered) && <ChatConversationEnd kind={ended ? 'ended' : 'finished'} onContinue={goOn} onClose={client && followed ? () => void closeConversation() : undefined} onStartNew={onNewConversation ? () => onNewConversation(draft.current.trim()) : undefined} texts={conversationEndTexts} />}
 
       {/* A member that asked a question and waits for its answer is not at work: it says so again once the answer is on its way. */}
-      {teamAtWork ? null : showActiveMemberIndicator && activeMember && (!isHilActive || submittingHil) ? (
+      {showActiveMemberIndicator && activeMember && !teamAtWork && (!isHilActive || submittingHil) ? (
         <ChatActiveMemberIndicator member={activeMember} resolveMemberAvatar={resolveMemberAvatar} />
       ) : (
         showActivityIndicator && (

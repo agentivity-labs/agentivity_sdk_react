@@ -23,21 +23,21 @@ describe('ChatActivityIndicator', () => {
   it('waits for its delay, so a quick answer shows nothing at all', () => {
     const { rerender } = render(<ChatActivityIndicator activity={{}} />);
     wait(100);
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
 
     // The answer came before the delay was over.
     rerender(<ChatActivityIndicator activity={undefined} />);
     wait();
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('shows after the delay and goes at once when the work is over', () => {
     const { rerender } = render(<ChatActivityIndicator activity={{}} />);
     wait();
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
 
     rerender(<ChatActivityIndicator activity={undefined} />);
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('says what the app says, else who is at work, else that it is thinking', () => {
@@ -47,7 +47,7 @@ describe('ChatActivityIndicator', () => {
 
     // What is said changes without the indicator going away and waiting again.
     rerender(<ChatActivityIndicator activity={{ memberName: 'Writer' }} />);
-    expect(screen.getByText('Writer is working on it…')).toBeInTheDocument();
+    expect(screen.getByText('Writer is working…')).toBeInTheDocument();
   });
 
   it('takes its animation, its mark, its colour and its wording from its style', () => {
@@ -65,18 +65,18 @@ describe('ChatActivityIndicator', () => {
     expect(screen.getByText('Step fetch')).toBeInTheDocument();
   });
 
-  it('draws three dots by default, and keeps its text for screen readers when the label is hidden', () => {
+  it('turns a ring by default, and keeps its text for screen readers when the label is hidden', () => {
     render(<ChatActivityIndicator activity={{}} style={{ delayMs: 0, showLabel: false }} />);
     const line = screen.getByRole('status');
-    expect(line).toHaveClass('ag-chat-activity--dots');
-    expect(line.querySelectorAll('.ag-chat-activity__mark > span')).toHaveLength(3);
-    expect(screen.getByText('Thinking…')).toHaveClass('ag-sr-only');
+    expect(line).toHaveClass('ag-chat-activity--spin');
+    expect(line.querySelector('.ag-chat-activity__ring')).not.toBeNull();
+    expect(screen.getByText('In progress…')).toHaveClass('ag-sr-only');
   });
 
   it('can be drawn entirely by the app', () => {
     render(<ChatActivityIndicator activity={{}} style={{ delayMs: 0 }} render={() => <em>my own</em>} />);
     expect(screen.getByText('my own')).toBeInTheDocument();
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 });
 
@@ -85,26 +85,42 @@ describe('ChatDiscussion activity', () => {
     <ChatDiscussion controller={controller} onSend={() => {}} showActivityIndicator {...props} />
   );
 
-  it('is off unless asked for', () => {
+  it('is on by default, with the time it has been working', () => {
     const controller = new ChatController();
     render(<ChatDiscussion controller={controller} onSend={() => {}} />);
     act(() => controller.feedEvent(started));
     wait();
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
+    expect(screen.getByText('0 s')).toBeInTheDocument();
+    wait(2000);
+    expect(screen.getByText('2 s')).toBeInTheDocument();
+    wait(160_000);
+    expect(screen.getByText('2 min 42 s')).toBeInTheDocument();
+    act(() => controller.feedEvent(finished));
+    expect(screen.queryByText('In progress…')).toBeNull();
+    expect(document.querySelector('.ag-chat-activity__elapsed')).toBeNull();
+  });
+
+  it('can be turned off', () => {
+    const controller = new ChatController();
+    render(<ChatDiscussion controller={controller} onSend={() => {}} showActivityIndicator={false} />);
+    act(() => controller.feedEvent(started));
+    wait();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('shows while the run works and goes when it finishes', () => {
     const controller = new ChatController();
     render(chat(controller));
     wait();
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
 
     act(() => controller.feedEvent(started));
     wait();
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
 
     act(() => controller.feedEvent(finished));
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('goes when the run fails', () => {
@@ -112,10 +128,10 @@ describe('ChatDiscussion activity', () => {
     render(chat(controller));
     act(() => controller.feedEvent(started));
     wait();
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
 
     act(() => controller.feedEvent({ type: 'RUN_ERROR', message: 'out of credit' }));
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('goes when the app says its source of events is gone', () => {
@@ -123,11 +139,11 @@ describe('ChatDiscussion activity', () => {
     render(chat(controller));
     act(() => controller.feedEvent(started));
     wait();
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
 
     act(() => controller.streamEnded());
     expect(controller.isAwaitingResponse).toBe(false);
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it('goes when the run stops to ask something', () => {
@@ -135,7 +151,7 @@ describe('ChatDiscussion activity', () => {
     render(chat(controller, { onHilResponse: () => {} }));
     act(() => controller.feedEvent(started));
     wait();
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
 
     act(() =>
       controller.feedEvent({
@@ -145,7 +161,7 @@ describe('ChatDiscussion activity', () => {
         outcome: { kind: 'interrupt', interrupts: [{ id: 'gate1', reason: 'chat_hil_gate', message: 'Which one?', metadata: { threadId: 't1' } }] },
       }),
     );
-    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByText('In progress…')).toBeNull();
   });
 
   it("follows what the app says of the run, and says the app's own words", () => {
@@ -166,13 +182,13 @@ describe('ChatDiscussion activity', () => {
       controller.feedEvent({ type: 'STEP_STARTED', stepName: 'writer-turn', memberEntityId: 'a1', displayName: 'Writer' });
     });
     wait();
-    expect(screen.getByText('Writer is working on it…')).toBeInTheDocument();
+    expect(screen.getByText('Writer is working…')).toBeInTheDocument();
     expect(controller.currentStep).toBe('writer-turn');
 
     act(() => controller.feedEvent({ type: 'STEP_FINISHED', stepName: 'writer-turn', memberEntityId: 'a1' }));
     expect(controller.currentStep).toBeUndefined();
     // The run is still working: the line stays, back to its plain wording.
-    expect(screen.getByText('Thinking…')).toBeInTheDocument();
+    expect(screen.getByText('In progress…')).toBeInTheDocument();
   });
 
   it('does not say a member is at work while its question waits for an answer', () => {

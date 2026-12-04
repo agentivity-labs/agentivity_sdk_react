@@ -131,7 +131,7 @@ export type { ChatConversationEndProps, ChatConversationEndTexts } from './chat/
 export type { AgUiRunError } from './chat/chat-controller.js';
 export { ChatActiveMemberIndicator } from './chat/components/ChatActiveMemberIndicator.js';
 export type { ChatActiveMemberIndicatorProps } from './chat/components/ChatActiveMemberIndicator.js';
-export { ChatActivityIndicator, chatActivityLabel } from './chat/components/ChatActivityIndicator.js';
+export { ChatActivityIndicator, chatActivityLabel, chatElapsedText } from './chat/components/ChatActivityIndicator.js';
 export type { ChatActivity, ChatActivityAnimation, ChatActivityIndicatorProps, ChatActivityStyle } from './chat/components/ChatActivityIndicator.js';
 export { MemberAvatar, resolveMemberAvatar } from './chat/components/member-avatar.js';
 export type { AgUiChatMember, AgUiMemberAvatar } from './chat/components/member-avatar.js';

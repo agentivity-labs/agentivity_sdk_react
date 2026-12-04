@@ -393,6 +393,12 @@
   white-space: nowrap;
 }
 
+.ag-chat-activity__elapsed {
+  flex: none;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
 .ag-chat-activity--dots .ag-chat-activity__mark span {
   width: 4px;
   height: 4px;
