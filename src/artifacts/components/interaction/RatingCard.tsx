@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { useState } from 'react';
 import { ArtifactCard } from '../ArtifactCard.js';
 import type { ChartProps } from '../charts/BarChart.js';
@@ -15,7 +16,7 @@ export function RatingCard({ props }: ChartProps) {
   const max = typeof props['max'] === 'number' ? props['max'] : 5;
   const labels = Array.isArray(props['labels']) ? (props['labels'] as unknown[]).map(String) : undefined;
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Send';
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [selected, setSelected] = useState<number | undefined>(undefined);
   const [submitted, setSubmitted] = useState(false);
@@ -29,7 +30,7 @@ export function RatingCard({ props }: ChartProps) {
     if (!onSubmit || submitted || selected == null) return;
     const label = labels && selected - 1 < labels.length ? ` — ${labels[selected - 1]}` : '';
     setSubmitted(true);
-    onSubmit(`Rating: ${selected}/${max}${label}`);
+    onSubmit(`Rating: ${selected}/${max}${label}`, { rating: { type: 'number', value: selected } });
   }
 
   return (

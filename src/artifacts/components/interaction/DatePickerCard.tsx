@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { useState } from 'react';
 import { ArtifactCard } from '../ArtifactCard.js';
 import { Calendar } from './Calendar.js';
@@ -26,7 +27,7 @@ export function DatePickerCard({ props }: ChartProps) {
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Confirm';
   const minDate = typeof props['minDate'] === 'string' ? props['minDate'] : undefined;
   const maxDate = typeof props['maxDate'] === 'string' ? props['maxDate'] : undefined;
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -36,7 +37,7 @@ export function DatePickerCard({ props }: ChartProps) {
     if (!onSubmit || submitted || !start) return;
     const response = mode === 'range' && end ? `Period: ${fmt(start)} → ${fmt(end)}` : `Date: ${fmt(start)}`;
     setSubmitted(true);
-    onSubmit(response);
+    onSubmit(response, mode === 'range' && end ? { start: { type: 'date', value: start }, end: { type: 'date', value: end } } : { date: { type: 'date', value: start } });
   }
 
   return (

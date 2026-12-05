@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../client/domain/typed-value.js';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ChatController } from '../chat-controller.js';
 import type { ChatHilGate, ChatMessage } from '../chat-models.js';
@@ -41,7 +42,8 @@ export interface ChatDiscussionProps {
    * `'text'` when typed in the input, or `'widget'` when submitted through an
    * interaction widget (ChoiceCard, QuestionForm…).
    */
-  onHilResponse?: (gate: ChatHilGate, text: string, source: string) => void | Promise<void>;
+  /** `values` are those of an answer a widget gave, each with its type: pass them on to `runs.submitHilResponse({ values })`. */
+  onHilResponse?: (gate: ChatHilGate, text: string, source: string, values?: TypedValues) => void | Promise<void>;
   /**
    * Called when the user presses the stop button in the input box — the interrupt every chat app offers while a model is
    * working. Providing it turns the send button into a stop button for as long as a run is in progress; the app cancels
@@ -220,13 +222,13 @@ export function ChatDiscussion({
     return -1;
   }, [messages, widgetRegistry]);
 
-  async function submitHilResponse(text: string, source = 'text') {
+  async function submitHilResponse(text: string, source = 'text', values?: TypedValues) {
     const trimmed = text.trim();
     const gate = controller.pendingHilGate;
-    if (!trimmed || submittingHil || !gate) return;
+    if ((!trimmed && !(values && Object.keys(values).length > 0)) || submittingHil || !gate) return;
     setSubmittingHil(true);
     try {
-      await onHilResponse?.(gate, trimmed, source);
+      await (values ? onHilResponse?.(gate, trimmed, source, values) : onHilResponse?.(gate, trimmed, source));
       // Only the gate that was just answered: the response can return after the run has already reached its NEXT gate
       // (the reply request resolves once the run suspends again), and clearing unconditionally wiped that new question.
       if (controller.pendingHilGate?.requestId === gate.requestId) controller.clearHilGate();
@@ -280,7 +282,7 @@ export function ChatDiscussion({
             message={message}
             widgetRegistry={widgetRegistry}
             enabled={isActiveWidget}
-            onWidgetSubmit={isActiveWidget && onHilResponse ? (response) => void submitHilResponse(response, 'widget') : undefined}
+            onWidgetSubmit={isActiveWidget && onHilResponse ? (response, values) => void submitHilResponse(response, 'widget', values) : undefined}
             showSpeakerLabel={showSpeakerLabels}
             resolveMemberAvatar={resolveMemberAvatar}
           />

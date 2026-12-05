@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { useState } from 'react';
 import { ArtifactCard } from '../ArtifactCard.js';
 import type { ChartProps } from '../charts/BarChart.js';
@@ -14,14 +15,14 @@ export function ConfirmCard({ props }: ChartProps) {
   const context = typeof props['context'] === 'string' ? props['context'] : undefined;
   const confirmLabel = typeof props['confirmLabel'] === 'string' ? props['confirmLabel'] : 'Confirm';
   const cancelLabel = typeof props['cancelLabel'] === 'string' ? props['cancelLabel'] : 'Cancel';
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [choice, setChoice] = useState<string | undefined>(undefined);
 
   function choose(value: string) {
     if (!onSubmit || choice != null) return;
     setChoice(value);
-    onSubmit(value);
+    onSubmit(value, { confirmed: { type: 'boolean', value: value === confirmLabel } });
   }
 
   const confirmed = choice === confirmLabel;

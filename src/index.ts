@@ -98,6 +98,7 @@ export * from './client/domain/chat-models.js';
 export * from './client/domain/agent-models.js';
 export * from './client/domain/team-folder-models.js';
 export * from './client/domain/workflow-models.js';
+export * from './client/domain/typed-value.js';
 
 // ── Client: extras (platform client) ─────────────────────────────────────────
 export { ChatContextApi } from './client/extras/chat-context-api.js';

@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../client/domain/typed-value.js';
 import { ApiException } from '../../client/api-contract.js';
 import { AgUiSseChannel } from '../../protocol/sse-channel.js';
 import { parseAgUiEvent, type AgUiEvent } from '../../protocol/events.js';
@@ -211,8 +212,12 @@ export class AgentivityPlatformConnector {
    * Several questions can wait at once: the one answered is named, and the platform takes up again the run that asked
    * it. After a successful POST the backend emits `RUN_STARTED` on the open SSE channel and the run continues.
    */
-  async respond(executionId: string, options: { requestId: string; responseText: string }): Promise<void> {
-    await this.request('POST', `${this.executionsBase}/${executionId}/respond`, { requestId: options.requestId, response: options.responseText });
+  async respond(executionId: string, options: { requestId: string; responseText: string; values?: TypedValues }): Promise<void> {
+    await this.request('POST', `${this.executionsBase}/${executionId}/respond`, {
+      requestId: options.requestId,
+      ...(options.responseText.trim() ? { response: options.responseText } : {}),
+      ...(options.values && Object.keys(options.values).length > 0 ? { values: options.values } : {}),
+    });
   }
 
   // ── Conversation ─────────────────────────────────────────────────────────

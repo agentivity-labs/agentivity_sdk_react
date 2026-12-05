@@ -47,12 +47,12 @@ describe('artifact widgets smoke test', () => {
     expect(screen.getByText(/"status":/)).toBeInTheDocument();
   });
 
-  it('ChoiceCard calls __onSubmit with the selected label', () => {
+  it('ChoiceCard calls __onSubmit with the selected label, and the option chosen as a choice', () => {
     const onSubmit = vi.fn();
     render(<ChoiceCard props={{ title: 'Pick', options: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }], __onSubmit: onSubmit }} />);
     fireEvent.click(screen.getByText('Alpha'));
     fireEvent.click(screen.getByText('Confirm'));
-    expect(onSubmit).toHaveBeenCalledWith('Choice: Alpha');
+    expect(onSubmit).toHaveBeenCalledWith('Choice: Alpha', { choice: { type: 'choice', value: 'Alpha' } });
   });
 
   it('buildArtifactsRegistry contains all 23 built-in types', () => {

@@ -1,3 +1,4 @@
+import type { TypedValues } from '../domain/typed-value.js';
 import { AgentivityHttpCore } from '../http-core.js';
 import { ApiException } from '../api-contract.js';
 import {
@@ -45,6 +46,8 @@ export class RunsApi {
     images?: ImageAttachmentInput[];
     /** How long a message in a conversation whose turn is still finishing waits for it, in all (30 s by default; 0 refuses at once). */
     waitForTurnMs?: number;
+    /** Values sent with this turn, each with its type (a photo, a number…): an agent is given them as they are, every member of a team too. */
+    values?: TypedValues;
   }): Promise<SessionStartedResponse> {
     const entityId = this.c.requireNormalizedId(args.entityId, 'Entity id');
     const body: Record<string, unknown> = {
@@ -55,6 +58,7 @@ export class RunsApi {
     };
     if (args.maxAgentIterations != null) body['maxAgentIterations'] = args.maxAgentIterations;
     if (args.images && args.images.length > 0) body['images'] = args.images;
+    if (args.values && Object.keys(args.values).length > 0) body['values'] = args.values;
 
     // A turn that has given its reply may still be finishing (a team writes down what was said): the message waits for it and is
     // sent again, since a refusal ran nothing. A turn that waits for an answer is refused at once, as one still at work after the wait.
@@ -109,11 +113,14 @@ export class RunsApi {
    * run that asked it. The answer is kept in the conversation the question was asked in; `source` is `'widget'` when a
    * widget gave it (the widget shows the answer itself, so the chat does not show it again).
    */
-  async submitHilResponse(args: { executionId: string; requestId: string; response: string; source?: string }): Promise<HilRespondResult> {
+  async submitHilResponse(args: { executionId: string; requestId: string; response: string; source?: string; values?: TypedValues }): Promise<HilRespondResult> {
     const normalizedExecution = this.c.requireNormalizedId(args.executionId, 'Execution id');
     const normalizedRequest = this.c.requireNormalizedId(args.requestId, 'Request id');
-    const body: Record<string, unknown> = { requestId: normalizedRequest, response: args.response };
+    const body: Record<string, unknown> = { requestId: normalizedRequest };
+    if (args.response.trim()) body['response'] = args.response;
     if (args.source) body['source'] = args.source;
+    // The values of the answer, each with its type (a photo, a number…): the step that asked is given them as they are.
+    if (args.values && Object.keys(args.values).length > 0) body['values'] = args.values;
     const data = await this.c.post<Record<string, unknown>>(AgentivityHttpCore.v1(`/executions/${normalizedExecution}/respond`), body);
     return parseHilRespondResult(data ?? {});
   }

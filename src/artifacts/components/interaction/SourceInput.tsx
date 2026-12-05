@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { useRef, useState, type CSSProperties } from 'react';
 import { useOptionalAgentivityClient } from '../../../react/AgentivityProvider.js';
 import { ArtifactCard } from '../ArtifactCard.js';
@@ -57,7 +58,7 @@ export function SourceInput({ props }: ChartProps) {
   const maxSizeMb = typeof props['maxSizeMb'] === 'number' && props['maxSizeMb'] > 0 ? props['maxSizeMb'] : 2;
   const placeholder = typeof props['placeholder'] === 'string' ? props['placeholder'] : undefined;
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Continue';
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [source, setSource] = useState<Source>(sources[0]!);
   const [file, setFile] = useState<File | undefined>();
@@ -90,6 +91,8 @@ export function SourceInput({ props }: ChartProps) {
   const ready =
     source === 'upload' ? !!file : source === 'url' ? isValidUrl(url.trim()) : pasted.trim().length > 0;
 
+  const sourceName = typeof props['id'] === 'string' && props['id'].trim() ? props['id'].trim() : 'source';
+
   async function submit() {
     if (!onSubmit || submitted || busy || !ready) return;
     setBusy(true);
@@ -99,15 +102,21 @@ export function SourceInput({ props }: ChartProps) {
         if (!client) throw new Error('Uploading is not available here.');
         const uploaded = await client.uploads.upload(file, file.name);
         setSubmitted(`${uploaded.name} · ${formatSize(uploaded.size)}`);
-        onSubmit(JSON.stringify({ kind: 'file', fileId: uploaded.fileId, name: uploaded.name, mime: uploaded.mimeType, size: uploaded.size }));
+        // A photo is an image, a document a file: each a value of its own type.
+        const isImage = uploaded.mimeType.toLowerCase().startsWith('image/');
+        onSubmit(`${uploaded.name} · ${formatSize(uploaded.size)}`, {
+          [sourceName]: isImage
+            ? { type: 'imageref', value: { id: uploaded.fileId, file_name: uploaded.name, mime_type: uploaded.mimeType, file_size_bytes: uploaded.size } }
+            : { type: 'fileref', value: { id: uploaded.fileId, area: 'uploads', name: uploaded.name, mime_type: uploaded.mimeType, size_bytes: uploaded.size } },
+        });
       } else if (source === 'url') {
         const value = url.trim();
         setSubmitted(value);
-        onSubmit(JSON.stringify({ kind: 'url', url: value }));
+        onSubmit(value, { [sourceName]: { type: 'text', value } });
       } else {
         const value = pasted.trim();
         setSubmitted(`Pasted text · ${value.length.toLocaleString()} characters`);
-        onSubmit(JSON.stringify({ kind: 'text', content: value }));
+        onSubmit(`Pasted text · ${value.length.toLocaleString()} characters`, { [sourceName]: { type: 'text', value } });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not upload the file.');

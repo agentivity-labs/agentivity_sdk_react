@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { DateField } from './Calendar.js';
 import { useState } from 'react';
 import { ArtifactCard } from '../ArtifactCard.js';
@@ -34,8 +35,8 @@ function asQuestions(raw: unknown): Question[] {
 }
 
 /**
- * Multi-question form widget — port of `AgQuestionForm`. Calls
- * `props.__onSubmit` with a structured text response:
+ * Multi-question form widget — port of `AgQuestionForm`. Calls `props.__onSubmit` with the values, each under the id of
+ * its question and of the type it asks (a number, a yes/no, a day…), and the text the person reads in the conversation:
  * ```
  * • Label → answer
  * • Label 2 → answer 2
@@ -51,20 +52,30 @@ export function QuestionForm({ props }: ChartProps) {
   const title = typeof props['title'] === 'string' ? props['title'] : 'Questions';
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Send';
   const questions = asQuestions(props['questions']);
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
 
   function submit() {
     if (!onSubmit || submitted) return;
-    const lines = questions
-      .map((q) => [q.label, (answers[q.id] ?? '').trim()] as const)
-      .filter(([, a]) => a.length > 0)
-      .map(([label, a]) => `• ${label} → ${a}`);
+    const answered = questions.map((q) => [q, (answers[q.id] ?? '').trim()] as const).filter(([, a]) => a.length > 0);
+    const lines = answered.map(([q, a]) => `• ${q.label} → ${a}`);
     if (lines.length === 0) return;
+    // The values the step that asked is given, each of the type its question asks.
+    const values: TypedValues = {};
+    for (const [q, a] of answered) {
+      if (q.type === 'number') {
+        const number = Number(a.replace(',', '.'));
+        if (!Number.isFinite(number)) return;
+        values[q.id] = { type: 'number', value: number };
+      } else if (q.type === 'boolean') values[q.id] = { type: 'boolean', value: a.toLowerCase() === 'yes' };
+      else if (q.type === 'date') values[q.id] = { type: 'date', value: a };
+      else if (q.type === 'choice') values[q.id] = { type: 'choice', value: a };
+      else values[q.id] = { type: 'text', value: a };
+    }
     setSubmitted(true);
-    onSubmit(lines.join('\n'));
+    onSubmit(lines.join('\n'), values);
   }
 
   const fieldStyle = { width: '100%', fontSize: 13, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--ag-outline-variant, #e2e8f0)', boxSizing: 'border-box' as const };

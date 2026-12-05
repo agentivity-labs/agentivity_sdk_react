@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../../client/domain/typed-value.js';
 import { useState } from 'react';
 import { ArtifactCard } from '../ArtifactCard.js';
 import { ArtifactImage, safeImageUrl } from '../ArtifactImage.js';
@@ -30,7 +31,7 @@ export function ChoiceCard({ props }: ChartProps) {
   const title = typeof props['title'] === 'string' ? props['title'] : 'Choice';
   const question = typeof props['question'] === 'string' ? props['question'] : undefined;
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Confirm';
-  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string) => void) : undefined;
+  const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -50,9 +51,11 @@ export function ChoiceCard({ props }: ChartProps) {
 
   function submit() {
     if (!onSubmit || submitted || selected.size === 0) return;
-    const labels = [...selected].map((id) => options.find((o) => o.id === id)?.label ?? id).join(', ');
+    const chosen = [...selected].map((id) => options.find((o) => o.id === id)?.label ?? id);
+    const labels = chosen.join(', ');
+    const name = typeof props['id'] === 'string' && props['id'].trim() ? props['id'].trim() : 'choice';
     setSubmitted(true);
-    onSubmit(`Choice: ${labels}`);
+    onSubmit(`Choice: ${labels}`, { [name]: multiple ? { type: 'textlist', value: chosen } : { type: 'choice', value: chosen[0]! } });
   }
 
   return (

@@ -24,7 +24,7 @@ describe('QuestionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith(`• Departure date → ${isoDate(tomorrow())}`);
+    expect(onSubmit).toHaveBeenCalledWith(`• Departure date → ${isoDate(tomorrow())}`, { start: { type: 'date', value: isoDate(tomorrow()) } });
   });
 
   it('renders a numeric field for a number question', () => {
@@ -36,7 +36,7 @@ describe('QuestionForm', () => {
     fireEvent.change(input, { target: { value: '17' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith("• Son's age → 17");
+    expect(onSubmit).toHaveBeenCalledWith("• Son's age → 17", { age: { type: 'number', value: 17 } });
   });
 
   it('renders Yes/No buttons for a boolean question, and reports the picked one', () => {
@@ -47,7 +47,7 @@ describe('QuestionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith('• Need a rental car? → No');
+    expect(onSubmit).toHaveBeenCalledWith('• Need a rental car? → No', { car: { type: 'boolean', value: false } });
   });
 
   it('offers the options of a choice question as buttons, and a multiline question as a text area', () => {
@@ -68,7 +68,10 @@ describe('QuestionForm', () => {
     fireEvent.change(document.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'Batch roasting\nonce a week' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith('• Platform → Instagram\n• Post idea → Batch roasting\nonce a week');
+    expect(onSubmit).toHaveBeenCalledWith('• Platform → Instagram\n• Post idea → Batch roasting\nonce a week', {
+      platform: { type: 'choice', value: 'Instagram' },
+      idea: { type: 'text', value: 'Batch roasting\nonce a week' },
+    });
   });
 
   it('an unknown type falls back to text, so a client ahead of an older SDK never breaks', () => {
@@ -80,7 +83,7 @@ describe('QuestionForm', () => {
     fireEvent.change(input, { target: { value: 'EUR' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith('• X → EUR');
+    expect(onSubmit).toHaveBeenCalledWith('• X → EUR', { x: { type: 'text', value: 'EUR' } });
   });
 
   it('mixes types in one form and reports every answered question, skipping blanks', () => {
@@ -108,6 +111,11 @@ describe('QuestionForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(onSubmit).toHaveBeenCalledWith(['• Destination → Barcelona', `• Departure date → ${isoDate(tomorrow())}`, '• Travelers → 2', '• Traveling with kids? → Yes'].join('\n'));
+    expect(onSubmit).toHaveBeenCalledWith(['• Destination → Barcelona', `• Departure date → ${isoDate(tomorrow())}`, '• Travelers → 2', '• Traveling with kids? → Yes'].join('\n'), {
+      dest: { type: 'text', value: 'Barcelona' },
+      start: { type: 'date', value: isoDate(tomorrow()) },
+      travelers: { type: 'number', value: 2 },
+      kids: { type: 'boolean', value: true },
+    });
   });
 });

@@ -1,3 +1,4 @@
+import type { TypedValues } from '../../client/domain/typed-value.js';
 import type { ChatMessage } from '../chat-models.js';
 import { isDisplayWidget, type AgUiComponentBuilder, type AgUiWidgetRegistry } from '../../artifacts/widget-registry.js';
 import { MarkdownBody } from '../../ag-ui/components/MarkdownBody.js';
@@ -14,7 +15,7 @@ export interface ChatMessageBubbleProps {
    */
   enabled?: boolean;
   /** Called with the widget's response when the consumer submits it (e.g. ChoiceCard). */
-  onWidgetSubmit?: (response: string) => void;
+  onWidgetSubmit?: (response: string, values?: TypedValues) => void;
   /**
    * Shows an avatar+name header above this bubble when the message carries author
    * identity (`message.authorId`/`.authorName` — populated for a Team member's turn,
