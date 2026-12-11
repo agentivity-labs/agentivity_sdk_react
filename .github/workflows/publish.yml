@@ -1,0 +1,35 @@
+# A version tag (v0.1.187…) publishes the SDK on npm under that version, the same number as the Agentivity release it goes
+# with: the tag says the version, package.json follows it for the publication. npm trusts this workflow (trusted publishing,
+# OIDC): no token is kept. Until that trust is set on npmjs.com (it needs the package to exist), the first publication uses
+# the NPM_TOKEN secret, to be deleted afterwards.
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

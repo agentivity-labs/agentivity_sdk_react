@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "The React/TypeScript SDK for building applications against the Agentivity platform: a real-time AG-UI-protocol client and a platform API client. For building new apps and integrations — not for administering the platform (creating/editing workflows, agents, teams, or credentials stays inside Agentivity Studio).",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentivity-labs/agentivity_sdk_react.git"
+  },
+  "homepage": "https://github.com/agentivity-labs/agentivity_sdk_react#readme",
+  "bugs": {
+    "url": "https://github.com/agentivity-labs/agentivity_sdk_react/issues"
+  },
   "private": false,
   "type": "module",
   "main": "./dist/index.cjs",
@@ -53,5 +61,9 @@
     "tsup": "^8.3.5",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
