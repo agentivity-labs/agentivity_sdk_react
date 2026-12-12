@@ -13,6 +13,7 @@ import {
   parseSessionStartedResponse,
 } from '../domain/entity-models.js';
 import { parseExecutionStatuses, type ExecutionStatuses } from '../domain/execution-status-models.js';
+import { parseExecutionPage, type ExecutionListQuery, type ExecutionPage } from '../domain/execution-list-models.js';
 
 /** How long a message waits, in all, for the turn of its conversation to finish, and how often it asks again. */
 const TURN_WAIT_MS = 30_000;
@@ -123,6 +124,32 @@ export class RunsApi {
     if (args.values && Object.keys(args.values).length > 0) body['values'] = args.values;
     const data = await this.c.post<Record<string, unknown>>(AgentivityHttpCore.v1(`/executions/${normalizedExecution}/respond`), body);
     return parseHilRespondResult(data ?? {});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Executions, filtered — GET /api/v1/executions?state=&entity=&userId=&keyId=&from=&to=&skip=&take=
+  // ---------------------------------------------------------------------------
+
+  /**
+   * The executions the caller may see, newest first, a page at a time: by state, by agent/team/workflow, by the user of a key who
+   * started them (`userId`, with `keyId`), by when they were started. Each says who started it (`userId` and `keyId` for a user of a
+   * key), the question it waits on and its conversations (`channels.chat`). A user of a key only ever sees their own.
+   */
+  async listExecutions(query: ExecutionListQuery = {}): Promise<ExecutionPage> {
+    const instant = (v: Date | string | undefined) => (v instanceof Date ? v.toISOString() : v?.trim() || undefined);
+    const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1('/executions'), {
+      query: {
+        state: query.states && query.states.length > 0 ? query.states : undefined,
+        entity: query.entityId?.trim() || undefined,
+        userId: query.userId?.trim() || undefined,
+        keyId: query.keyId?.trim() || undefined,
+        from: instant(query.from),
+        to: instant(query.to),
+        skip: query.skip,
+        take: query.take,
+      },
+    });
+    return parseExecutionPage(data ?? {});
   }
 
   // ---------------------------------------------------------------------------

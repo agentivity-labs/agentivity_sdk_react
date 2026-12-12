@@ -246,6 +246,8 @@ export { useExecutionStatuses } from './react/useExecutionStatuses.js';
 export type { UseExecutionStatusesOptions, ExecutionStepStatuses } from './react/useExecutionStatuses.js';
 export { isExecutionLive, parseExecutionStatuses } from './client/domain/execution-status-models.js';
 export type { ExecutionStepState, ExecutionStatuses } from './client/domain/execution-status-models.js';
+export { parseExecutionListItem, parseExecutionPage } from './client/domain/execution-list-models.js';
+export type { ExecutionListItem, ExecutionListQuery, ExecutionPage, ExecutionStarterKind } from './client/domain/execution-list-models.js';
 export { ArtifactsThemeProvider, useArtifactsTheme } from './react/ArtifactsThemeProvider.js';
 export type { ArtifactsThemeProviderProps } from './react/ArtifactsThemeProvider.js';
 export { useAgUiState } from './react/useAgUiState.js';
