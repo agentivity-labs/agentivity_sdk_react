@@ -79,7 +79,7 @@ export function RatingCard({ props }: ChartProps) {
         type="button"
         disabled={submitted || selected == null}
         onClick={submit}
-        style={{ width: '100%', marginTop: 14, padding: '9px 0', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer', opacity: submitted || selected == null ? 0.5 : 1 }}
+        style={{ width: '100%', marginTop: 14, padding: '9px 14px', textAlign: 'center', lineHeight: 1.25, boxSizing: 'border-box', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer', opacity: submitted || selected == null ? 0.5 : 1 }}
       >
         {submitLabel}
       </button>

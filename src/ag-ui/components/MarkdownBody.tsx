@@ -36,10 +36,12 @@ export function MarkdownBody({ data, textColor, linkColor, className }: Markdown
           // used everywhere else here (line-height 1.35, 2-4px block margins). A message with more
           // than one paragraph showed a large, unintended gap between them because of this one gap.
           p: (props) => <p {...props} style={{ margin: '0.4em 0', whiteSpace: 'pre-wrap' }} />,
-          // Lists as compact as paragraphs, not the browser's 1em above and below.
-          ul: (props) => <ul {...props} style={{ margin: '0.4em 0', paddingLeft: '1.4em' }} />,
-          ol: (props) => <ol {...props} style={{ margin: '0.4em 0', paddingLeft: '1.4em' }} />,
-          li: (props) => <li {...props} style={{ margin: '0.15em 0' }} />,
+          // Lists as compact as paragraphs, not the browser's 1em above and below. Their marker, indent and gap are set
+          // here, not left to the host page (a reset to list-style none) nor to the bubble's pre-wrap, which kept the
+          // line breaks between items as text and spaced some bullets apart from their text but not others.
+          ul: (props) => <ul {...props} style={{ margin: '0.4em 0', paddingLeft: '1.4em', listStyle: 'disc outside', whiteSpace: 'normal' }} />,
+          ol: (props) => <ol {...props} style={{ margin: '0.4em 0', paddingLeft: '1.6em', listStyle: 'decimal outside', whiteSpace: 'normal' }} />,
+          li: (props) => <li {...props} style={{ margin: '0.15em 0', paddingLeft: '0.3em' }} />,
           a: (props) => <a {...props} style={{ color: link }} />,
           // An image in a message must never be wider than the bubble nor blow up to its natural size (a shop
           // photo is often 2000px): fit the width, keep the ratio, request it without a Referer (some shops refuse

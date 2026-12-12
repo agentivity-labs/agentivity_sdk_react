@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useArtifactsTheme } from '../../react/ArtifactsThemeProvider.js';
 import { effectiveCardPadding, effectiveHeaderFontSize, effectiveLabelFontSize } from '../theme.js';
-import { isDarkColor } from '../color-utils.js';
+import { isDarkColor, withAlpha } from '../color-utils.js';
 
 export interface ArtifactCardProps {
   title: string;
@@ -11,6 +11,8 @@ export interface ArtifactCardProps {
   type?: string;
   /** What the card says of itself beside its title (a status, a language), always shown. */
   label?: string;
+  /** The colour of that label when it says a tone (success green, error red): its text, on a pale wash of it. Else the theme's badge colours. */
+  labelColor?: string;
   /** When set, a copy button copies this string to the clipboard. */
   copyValue?: string;
   actions?: ReactNode;
@@ -24,12 +26,13 @@ export interface ArtifactCardProps {
  * visual properties (radius, background, border, shadow, typography) are
  * driven by {@link ArtifactsThemeData} via {@link useArtifactsTheme}.
  */
-export function ArtifactCard({ title, children, icon, type, label, copyValue, actions, padding, className }: ArtifactCardProps) {
+export function ArtifactCard({ title, children, icon, type, label, labelColor, copyValue, actions, padding, className }: ArtifactCardProps) {
   const theme = useArtifactsTheme();
   const bg = theme.cardBackground ?? 'var(--ag-surface, #ffffff)';
   const borderColor = theme.cardBorderColor ?? 'var(--ag-outline-variant, #e2e8f0)';
-  const badgeBg = theme.badgeBackground ?? 'var(--ag-primary-container, #dbeafe)';
-  const badgeFg = theme.badgeForeground ?? 'var(--ag-primary, #2563eb)';
+  const toned = label != null && labelColor != null;
+  const badgeBg = toned ? withAlpha(labelColor, 0.14) : (theme.badgeBackground ?? 'var(--ag-primary-container, #dbeafe)');
+  const badgeFg = toned ? labelColor : (theme.badgeForeground ?? 'var(--ag-primary, #2563eb)');
   const onBg = theme.cardBackground && isDarkColor(theme.cardBackground) ? '#ffffff' : '#000000';
   const badge = label ?? (theme.showTypeBadge ? type : undefined);
   // A card the agent gave no title, with nothing else in its header, has no header.

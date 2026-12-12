@@ -282,6 +282,7 @@ export function ChatDiscussion({
             message={message}
             widgetRegistry={widgetRegistry}
             enabled={isActiveWidget}
+            answer={isActiveWidget ? undefined : widgetAnswer(messages, i)}
             onWidgetSubmit={isActiveWidget && onHilResponse ? (response, values) => void submitHilResponse(response, 'widget', values) : undefined}
             showSpeakerLabel={showSpeakerLabels}
             resolveMemberAvatar={resolveMemberAvatar}
@@ -359,4 +360,17 @@ const EMPTY_MESSAGES: ChatMessage[] = [];
 
 function cx(...parts: (string | undefined | false)[]): string {
   return parts.filter(Boolean).join(' ');
+}
+
+/**
+ * The reply a question widget got, for a conversation read back from history: the next message, when it is the
+ * user's answer given through a widget. None when the message holds no widget or the next one is not such an answer.
+ */
+function widgetAnswer(messages: readonly ChatMessage[], index: number): string | undefined {
+  const message = messages[index];
+  if (message?.role !== 'assistant') return undefined;
+  const hasWidget = (message.blocks ?? []).some((b) => b.type !== 'text') || typeof message.metadata?.['widgetType'] === 'string';
+  if (!hasWidget) return undefined;
+  const next = messages[index + 1];
+  return next?.role === 'user' && next.metadata?.['interaction.source'] === 'widget' && next.text ? next.text : undefined;
 }

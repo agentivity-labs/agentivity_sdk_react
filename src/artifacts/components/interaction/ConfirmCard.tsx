@@ -42,10 +42,10 @@ export function ConfirmCard({ props }: ChartProps) {
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <button type="button" onClick={() => choose(cancelLabel)} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: '1px solid var(--ag-outline-variant, #e2e8f0)', background: 'none', fontSize: 13, cursor: 'pointer' }}>
+          <button type="button" onClick={() => choose(cancelLabel)} style={{ flex: 1, padding: '9px 14px', textAlign: 'center', lineHeight: 1.25, boxSizing: 'border-box', borderRadius: 6, border: '1px solid var(--ag-outline-variant, #e2e8f0)', background: 'none', fontSize: 13, cursor: 'pointer' }}>
             {cancelLabel}
           </button>
-          <button type="button" onClick={() => choose(confirmLabel)} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer' }}>
+          <button type="button" onClick={() => choose(confirmLabel)} style={{ flex: 1, padding: '9px 14px', textAlign: 'center', lineHeight: 1.25, boxSizing: 'border-box', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer' }}>
             {confirmLabel}
           </button>
         </div>

@@ -223,7 +223,7 @@ export function SourceInput({ props }: ChartProps) {
         type="button"
         disabled={disabled || busy || !ready}
         onClick={() => void submit()}
-        style={{ width: '100%', marginTop: 12, padding: '9px 0', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'var(--ag-on-primary, white)', fontSize: 13, cursor: disabled || !ready ? 'default' : 'pointer', opacity: disabled || busy || !ready ? 0.5 : 1 }}
+        style={{ width: '100%', marginTop: 12, padding: '9px 14px', textAlign: 'center', lineHeight: 1.25, boxSizing: 'border-box', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'var(--ag-on-primary, white)', fontSize: 13, cursor: disabled || !ready ? 'default' : 'pointer', opacity: disabled || busy || !ready ? 0.5 : 1 }}
       >
         {busy ? 'Uploading…' : submitLabel}
       </button>

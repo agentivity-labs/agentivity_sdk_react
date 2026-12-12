@@ -34,3 +34,22 @@ describe('a conversation restored from history', () => {
     expect(controller.messagesFor('t1')[1]!.blocks).toBeUndefined();
   });
 });
+
+describe('a question widget read back from history', () => {
+  it('shows the option its answer chose', async () => {
+    const { buildArtifactsBundle } = await import('../src/artifacts/bundle.js');
+    const controller = new ChatController({ contextId: 'c' });
+    controller.addThread({ threadId: 't1', contextId: 'c', runId: 'r', title: 'T', isDefault: true, status: 'active' });
+    controller.addMessage(
+      't1',
+      message({ id: 'q', metadata: { blocks: [{ type: 'ChoiceCard', widgetProps: { title: 'Flight', options: [{ id: 'a', label: 'Morning' }, { id: 'b', label: 'Evening' }] } }] } }),
+    );
+    controller.addMessage('t1', message({ id: 'r1', role: 'user', text: 'Choice: Evening', metadata: { 'interaction.source': 'widget' } }));
+
+    render(<ChatDiscussion controller={controller} threadId="t1" widgetRegistry={buildArtifactsBundle()} />);
+    const evening = screen.getByText('Evening').closest('[role="button"]')!;
+    const morning = screen.getByText('Morning').closest('[role="button"]')!;
+    expect(evening.textContent).toContain('◉');
+    expect(morning.textContent).toContain('○');
+  });
+});

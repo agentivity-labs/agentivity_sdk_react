@@ -7,7 +7,7 @@ const STATUS_STYLE: Record<string, { color: string; icon: string; label: string 
   warning: { color: '#f59e0b', icon: '⚠', label: 'Warning' },
   error: { color: '#ef4444', icon: '✕', label: 'Error' },
 };
-const DEFAULT_STYLE = { color: 'var(--ag-primary, #2563eb)', icon: 'ⓘ', label: 'Info' };
+const DEFAULT_STYLE = { color: '#64748b', icon: 'ⓘ', label: 'Info' };
 
 /**
  * Status/alert card (success, warning, error, info) — port of `AgStatusCard`.
@@ -22,7 +22,7 @@ export function StatusCard({ props }: ChartProps) {
   const style = STATUS_STYLE[status] ?? DEFAULT_STYLE;
 
   return (
-    <ArtifactCard title={title} label={style.label}>
+    <ArtifactCard title={title} label={style.label} labelColor={style.color}>
       <div
         style={{
           background: withAlpha(style.color, 0.08),
@@ -38,9 +38,9 @@ export function StatusCard({ props }: ChartProps) {
         {details.length > 0 && (
           <div style={{ marginTop: 8, paddingLeft: 24 }}>
             {details.map((d, i) => (
-              <div key={i} style={{ display: 'flex', gap: 0, fontSize: 11, marginTop: 3 }}>
-                <span style={{ opacity: 0.5 }}>• </span>
-                <span style={{ opacity: 0.7 }}>{d}</span>
+              <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 11, marginTop: 3 }}>
+                <span style={{ opacity: 0.5, flex: '0 0 auto' }}>•</span>
+                <span style={{ opacity: 0.7, minWidth: 0 }}>{d}</span>
               </div>
             ))}
           </div>

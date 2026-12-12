@@ -1345,6 +1345,11 @@ button.ag-team-progress__line:focus-visible {
   word-break: break-word;
 }
 
+.ag-chat-bubble--widgets {
+  /* A bubble holding cards takes the whole row: a card is cramped at a text bubble's width, on a phone above all. */
+  max-width: 100%;
+}
+
 .ag-chat-bubble--user {
   background: #dbeafe;
   color: #1e293b;

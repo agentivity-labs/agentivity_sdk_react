@@ -14,6 +14,12 @@ export interface ChatMessageBubbleProps {
    * (see `displayWidget`) is never dimmed: it is a result, not a question.
    */
   enabled?: boolean;
+  /**
+   * The answer already given to this message's question widget (the text of the reply that followed it, e.g.
+   * `"Choice: Gaming"`), for a conversation reopened from history: the widget shows it as chosen. Handed to the
+   * widget as `__answer`.
+   */
+  answer?: string;
   /** Called with the widget's response when the consumer submits it (e.g. ChoiceCard). */
   onWidgetSubmit?: (response: string, values?: TypedValues) => void;
   /**
@@ -35,7 +41,7 @@ export interface ChatMessageBubbleProps {
  * messages, and hiding widget-sourced HIL responses (already shown by the
  * widget itself).
  */
-export function ChatMessageBubble({ message, widgetRegistry, enabled = false, onWidgetSubmit, showSpeakerLabel, resolveMemberAvatar, className }: ChatMessageBubbleProps) {
+export function ChatMessageBubble({ message, widgetRegistry, enabled = false, answer, onWidgetSubmit, showSpeakerLabel, resolveMemberAvatar, className }: ChatMessageBubbleProps) {
   // Widget-sourced HIL responses are persisted for history but not rendered:
   // the interaction widget itself already displays the user's answer.
   if (message.metadata?.['interaction.source'] === 'widget') {
@@ -65,7 +71,7 @@ export function ChatMessageBubble({ message, widgetRegistry, enabled = false, on
 
   const dimStyle = (builder: AgUiComponentBuilder, props: Record<string, unknown>) =>
     enabled || isDisplayWidget(builder, props) ? undefined : ({ opacity: 0.55, pointerEvents: 'none' } as const);
-  const submitProps = onWidgetSubmit ? { __onSubmit: onWidgetSubmit } : {};
+  const submitProps = { ...(onWidgetSubmit ? { __onSubmit: onWidgetSubmit } : {}), ...(!enabled && answer ? { __answer: answer } : {}) };
 
   // Multi-block messages (e.g. intro text + a widget in one call). Rendered
   // front-to-back in a single bubble.
@@ -74,7 +80,7 @@ export function ChatMessageBubble({ message, widgetRegistry, enabled = false, on
       <>
         {speakerLabel}
         <div className={cx('ag-chat-bubble-row ag-chat-bubble-row--assistant', className)}>
-          <div className="ag-chat-bubble ag-chat-bubble--assistant">
+          <div className={cx('ag-chat-bubble ag-chat-bubble--assistant', message.blocks.some((b) => b.type !== 'text') && 'ag-chat-bubble--widgets')}>
             {message.blocks.map((block, i) => {
               if (block.type === 'text') {
                 return block.text ? <MarkdownBody key={i} data={block.text} className="ag-chat-text-block" /> : null;

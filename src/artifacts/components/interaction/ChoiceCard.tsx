@@ -18,6 +18,17 @@ function asOptions(raw: unknown): Option[] {
     .map((o) => ({ id: o['id'] != null ? String(o['id']) : '', label: o['label'] != null ? String(o['label']) : String(o['id'] ?? ''), description: o['description'] != null ? String(o['description']) : undefined, imageUrl: safeImageUrl(o['imageUrl']) }));
 }
 
+/** The options an earlier reply chose (`"Choice: Gaming, Professional"`, the text {@link ChoiceCard} sends), by id. */
+function answeredIds(answer: unknown, options: Option[], multiple: boolean): string[] {
+  if (typeof answer !== 'string') return [];
+  const text = answer.replace(/^\s*Choice:\s*/i, '').trim();
+  if (!text) return [];
+  const exact = options.filter((o) => o.label === text);
+  if (exact.length > 0 || !multiple) return exact.slice(0, 1).map((o) => o.id);
+  const labels = new Set(text.split(',').map((l) => l.trim()));
+  return options.filter((o) => labels.has(o.label)).map((o) => o.id);
+}
+
 /**
  * Single or multi-select choice widget — port of `AgChoiceCard`. Calls
  * `props.__onSubmit` with selected label(s): single → `"Choice: Gaming"`,
@@ -33,8 +44,10 @@ export function ChoiceCard({ props }: ChartProps) {
   const submitLabel = typeof props['submitLabel'] === 'string' ? props['submitLabel'] : 'Confirm';
   const onSubmit = typeof props['__onSubmit'] === 'function' ? (props['__onSubmit'] as (response: string, values?: TypedValues) => void) : undefined;
 
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [submitted, setSubmitted] = useState(false);
+  // A card read back from history with the answer it got shows that answer chosen.
+  const answered = answeredIds(props['__answer'], options, multiple);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(answered));
+  const [submitted, setSubmitted] = useState(answered.length > 0);
 
   function toggle(id: string) {
     if (submitted) return;
@@ -97,7 +110,7 @@ export function ChoiceCard({ props }: ChartProps) {
         type="button"
         disabled={submitted || selected.size === 0}
         onClick={submit}
-        style={{ width: '100%', marginTop: 8, padding: '9px 0', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer', opacity: submitted || selected.size === 0 ? 0.5 : 1 }}
+        style={{ width: '100%', marginTop: 8, padding: '9px 14px', textAlign: 'center', lineHeight: 1.25, boxSizing: 'border-box', borderRadius: 6, border: 'none', background: 'var(--ag-primary, #2563eb)', color: 'white', fontSize: 13, cursor: 'pointer', opacity: submitted || selected.size === 0 ? 0.5 : 1 }}
       >
         {submitLabel}
       </button>

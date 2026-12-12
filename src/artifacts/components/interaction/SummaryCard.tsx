@@ -102,8 +102,8 @@ export function SummaryCard({ props }: ChartProps) {
                     fontSize: 12,
                   }}
                 >
-                  <span style={{ opacity: 0.6, ...(section.list ? { flex: '0 1 30%' } : {}) }}>{item.key}</span>
-                  <span style={{ fontWeight: item.highlight ? 700 : 500, color: item.highlight ? 'var(--ag-primary, #2563eb)' : undefined, textAlign: section.list ? 'left' : 'right' }}>{item.value}</span>
+                  <span style={{ opacity: 0.6, ...(section.list ? { flex: '0 1 30%' } : { flex: '0 0 auto', maxWidth: '42%', overflowWrap: 'break-word' }) }}>{item.key}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontWeight: item.highlight ? 700 : 500, color: item.highlight ? 'var(--ag-primary, #2563eb)' : undefined, textAlign: section.list ? 'left' : 'right' }}>{item.value}</span>
                 </div>
               ))}
             </div>
