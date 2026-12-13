@@ -86,7 +86,7 @@ export { VoiceApi } from './client/api/voice-api.js';
 export { UploadsApi } from './client/api/uploads-api.js';
 export type { UploadedFile } from './client/api/uploads-api.js';
 export { DataTablesApi } from './client/api/datatables-api.js';
-export { parseDataTableRow } from './client/domain/datatable-models.js';
+export { parseDataTableRow, readDataTableDay, readDataTableInstant, writeDataTableDay, writeDataTableInstant } from './client/domain/datatable-models.js';
 export type { DataTableCondition, DataTableRow, DataTableRowsPage } from './client/domain/datatable-models.js';
 
 // ── Client: top-level facade ─────────────────────────────────────────────────
