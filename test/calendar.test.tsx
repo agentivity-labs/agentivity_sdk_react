@@ -55,6 +55,20 @@ describe('Calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: '30' }));
     expect(onChange).toHaveBeenCalledWith('2031-09-30');
   });
+
+  it('goes back decades in a few taps, by the years: a date of birth', () => {
+    const onChange = vi.fn();
+    render(<Calendar value="2026-12-13" shortcuts={false} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /December/ }));
+    fireEvent.click(screen.getByRole('button', { name: /2026, choose the year/ }));
+    // 2016–2027 shown; three pages back: 1980–1991.
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Previous years' }));
+    fireEvent.click(screen.getByRole('button', { name: '1986' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apr' }));
+    fireEvent.click(screen.getByRole('button', { name: '17' }));
+    expect(onChange).toHaveBeenCalledWith('1986-04-17');
+  });
 });
 
 describe('DateField', () => {
@@ -70,5 +84,13 @@ describe('DateField', () => {
     fireEvent.click(screen.getByRole('button', { name: '21' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: dateText('2032-05-21') })).toBeTruthy();
+  });
+});
+
+describe('DateField icon', () => {
+  it('draws its calendar itself, never the name of an icon as text', () => {
+    render(<DateField onChange={() => {}} />);
+    expect(screen.queryByText('calendar_month')).toBeNull();
+    expect(document.querySelector('svg')).toBeTruthy();
   });
 });

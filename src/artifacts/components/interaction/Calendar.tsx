@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
 /**
  * The calendar of Agentivity — the same as `AgCalendar` in the Flutter SDK: a month at a time, the weeks from Monday, today
  * ringed, the day chosen filled in the primary colour (a period: its two ends filled and the days between tinted), the days
- * outside the window greyed. The name of the month opens the twelve months, to go far quickly; a few shortcuts (today,
+ * outside the window greyed. The name of the month opens the twelve months, and their year the years, twelve at a time, to go
+ * far quickly (a date of birth is three taps away); a few shortcuts (today,
  * tomorrow, next week…) choose in one tap. Inline in a card or a form, or in a popover ({@link DateField}).
  *
  * Dates are ISO days (`2026-11-07`), never times: what a person chooses is a day.
@@ -72,7 +73,11 @@ export function Calendar({ value, rangeMode = false, rangeStart, rangeEnd, min, 
     const at = shown ?? (first && today() < first ? first : last && today() > last ? last : today());
     return new Date(at.getFullYear(), at.getMonth(), 1);
   });
-  const [months, setMonths] = useState(false);
+  // What the grid shows: the days of a month, the twelve months of a year, or twelve years.
+  const [view, setView] = useState<'days' | 'months' | 'years'>('days');
+  const months = view === 'months';
+  const years = view === 'years';
+  const firstYear = month.getFullYear() - (month.getFullYear() % 12);
   const [hovered, setHovered] = useState<string | undefined>();
 
   function go(n: number) {
@@ -160,16 +165,57 @@ export function Calendar({ value, rangeMode = false, rangeStart, rangeEnd, min, 
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
-        <button type="button" aria-expanded={months} onClick={() => setMonths(!months)} style={headerStyle}>
-          <span style={{ fontWeight: 700 }}>{MONTHS[month.getMonth()]}</span>
-          <span style={{ opacity: 0.65 }}>{month.getFullYear()}</span>
-          <span aria-hidden="true" style={{ opacity: 0.6, fontSize: 11 }}>{months ? '▲' : '▼'}</span>
-        </button>
+        {view === 'days' ? (
+          <button type="button" aria-expanded={false} onClick={() => setView('months')} style={headerStyle}>
+            <span style={{ fontWeight: 700 }}>{MONTHS[month.getMonth()]}</span>
+            <span style={{ opacity: 0.65 }}>{month.getFullYear()}</span>
+            <span aria-hidden="true" style={{ opacity: 0.6, fontSize: 11 }}>▼</span>
+          </button>
+        ) : months ? (
+          <>
+            <button type="button" aria-expanded={true} onClick={() => setView('days')} style={headerStyle}>
+              <span style={{ fontWeight: 700 }}>{MONTHS[month.getMonth()]}</span>
+              <span aria-hidden="true" style={{ opacity: 0.6, fontSize: 11 }}>▲</span>
+            </button>
+            <button type="button" aria-label={`${month.getFullYear()}, choose the year`} onClick={() => setView('years')} style={headerStyle}>
+              <span style={{ fontWeight: 700 }}>{month.getFullYear()}</span>
+              <span aria-hidden="true" style={{ opacity: 0.6, fontSize: 11 }}>▼</span>
+            </button>
+          </>
+        ) : (
+          <button type="button" aria-expanded={true} onClick={() => setView('months')} style={headerStyle}>
+            <span style={{ fontWeight: 700 }}>
+              {firstYear} – {firstYear + 11}
+            </span>
+            <span aria-hidden="true" style={{ opacity: 0.6, fontSize: 11 }}>▲</span>
+          </button>
+        )}
         <span style={{ flex: 1 }} />
-        {arrow(months ? 'Previous year' : 'Previous month', '‹', months ? -12 : -1)}
-        {arrow(months ? 'Next year' : 'Next month', '›', months ? 12 : 1)}
+        {arrow(years ? 'Previous years' : months ? 'Previous year' : 'Previous month', '‹', years ? -144 : months ? -12 : -1)}
+        {arrow(years ? 'Next years' : months ? 'Next year' : 'Next month', '›', years ? 144 : months ? 12 : 1)}
       </div>
-      {months ? (
+      {years ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const year = firstYear + i;
+            const enabled = !(first && year < first.getFullYear()) && !(last && year > last.getFullYear());
+            return (
+              <DayCell
+                key={year}
+                label={String(year)}
+                height={40}
+                selected={year === month.getFullYear()}
+                today={year === today().getFullYear()}
+                enabled={enabled}
+                onClick={() => {
+                  setMonth(new Date(year, month.getMonth(), 1));
+                  setView('months');
+                }}
+              />
+            );
+          })}
+        </div>
+      ) : months ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
           {MONTHS_SHORT.map((label, m) => {
             const enabled = !(first && new Date(month.getFullYear(), m + 1, 0) < first) && !(last && new Date(month.getFullYear(), m, 1) > last);
@@ -183,7 +229,7 @@ export function Calendar({ value, rangeMode = false, rangeStart, rangeEnd, min, 
                 enabled={enabled}
                 onClick={() => {
                   setMonth(new Date(month.getFullYear(), m, 1));
-                  setMonths(false);
+                  setView('days');
                 }}
               />
             );
@@ -326,6 +372,29 @@ export interface DateFieldProps {
 export function DateField({ value, onChange, placeholder = 'Choose a date', min, max, disabled = false, ariaLabel }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLButtonElement>(null);
+  // Where the calendar opens, on the page (fixed): a card that scrolls or clips its content never cuts it. Under the field, or
+  // above it when there is no room below; kept inside the window.
+  const [at, setAt] = useState<{ top: number; left: number } | undefined>();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = field.current?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.min(POPOVER_WIDTH, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+      const below = window.innerHeight - r.bottom;
+      const top = below >= POPOVER_HEIGHT + 12 || r.top < POPOVER_HEIGHT + 12 ? r.bottom + 6 : r.top - POPOVER_HEIGHT - 6;
+      setAt({ top, left });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -343,6 +412,7 @@ export function DateField({ value, onChange, placeholder = 'Choose a date', min,
   return (
     <div ref={box} onKeyDown={onKey} style={{ position: 'relative', width: '100%' }}>
       <button
+        ref={field}
         type="button"
         disabled={disabled}
         aria-haspopup="dialog"
@@ -368,9 +438,7 @@ export function DateField({ value, onChange, placeholder = 'Choose a date', min,
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        <span aria-hidden="true" className="material-icons" style={{ fontSize: 18, color: value ? PRIMARY : 'inherit', opacity: value ? 1 : 0.6 }}>
-          calendar_month
-        </span>
+        <CalendarIcon color={value ? PRIMARY : 'currentColor'} opacity={value ? 1 : 0.6} />
         <span style={{ flex: 1, opacity: value ? 1 : 0.6 }}>{value ? dateText(value) : placeholder}</span>
         <span aria-hidden="true" style={{ opacity: 0.5, fontSize: 11 }}>▼</span>
       </button>
@@ -379,12 +447,13 @@ export function DateField({ value, onChange, placeholder = 'Choose a date', min,
           role="dialog"
           aria-label={placeholder}
           style={{
-            position: 'absolute',
-            zIndex: 50,
-            top: 'calc(100% + 6px)',
-            left: 0,
-            width: 320,
-            maxWidth: 'calc(100vw - 32px)',
+            position: 'fixed',
+            zIndex: 1000,
+            top: at?.top ?? 0,
+            left: at?.left ?? 0,
+            visibility: at ? 'visible' : 'hidden',
+            width: POPOVER_WIDTH,
+            maxWidth: 'calc(100vw - 16px)',
             boxSizing: 'border-box',
             padding: 14,
             borderRadius: 16,
@@ -406,5 +475,19 @@ export function DateField({ value, onChange, placeholder = 'Choose a date', min,
         </div>
       )}
     </div>
+  );
+}
+
+const POPOVER_WIDTH = 320;
+// About the height of the calendar with its shortcuts: to know whether it fits under the field.
+const POPOVER_HEIGHT = 400;
+
+/** The calendar drawn in the page itself: no icon font to load. */
+function CalendarIcon({ color, opacity }: { color: string; opacity: number }) {
+  return (
+    <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ opacity, flexShrink: 0 }}>
+      <rect x={3} y={5} width={18} height={16} rx={2} />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </svg>
   );
 }
