@@ -78,6 +78,8 @@ export type { KeySignedIn, DemoVisitor, VisitorStorage } from './client/api/keys
 // ── Client: domain models ────────────────────────────────────────────────────
 export * from './client/domain/execution-models.js';
 export * from './client/domain/entity-models.js';
+export { parseFaces, findFace, faceAvatarResolver } from './client/domain/face-models.js';
+export type { AgentivityFace, AgentivityFaces } from './client/domain/face-models.js';
 
 // ── Client: API surfaces ─────────────────────────────────────────────────────
 export { EntitiesApi } from './client/api/entities-api.js';
@@ -241,6 +243,7 @@ export { useChatController } from './react/useChatController.js';
 export type { UseChatControllerResult } from './react/useChatController.js';
 export { useTeamProgress } from './react/useTeamProgress.js';
 export type { UseTeamProgressOptions } from './react/useTeamProgress.js';
+export { useFaces, useFacesOf } from './react/useFaces.js';
 export { useStreamResync, STREAM_RESYNC_AFTER_MS } from './react/useStreamResync.js';
 export { useExecutionStatuses } from './react/useExecutionStatuses.js';
 export type { UseExecutionStatusesOptions, ExecutionStepStatuses } from './react/useExecutionStatuses.js';

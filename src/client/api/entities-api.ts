@@ -5,6 +5,7 @@ import { parseTeam, type Team } from '../domain/team-folder-models.js';
 import { parseTeamStructure, type TeamStructure } from '../domain/team-definition-models.js';
 import { parseWorkflowEntity, type WorkflowEntity } from '../domain/workflow-models.js';
 import { parseWorkflowGraph, type WorkflowGraphStructure } from '../domain/workflow-graph-models.js';
+import { parseFaces, type AgentivityFaces } from '../domain/face-models.js';
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
@@ -89,6 +90,19 @@ export class EntitiesApi {
   async fetchTeam(teamId: string): Promise<TeamStructure> {
     const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1(`/agentic/teams/${teamId.trim()}`));
     return parseTeamStructure(data ?? {});
+  }
+
+  /**
+   * Who works in an agent or a team, as the workspace shows them to people: how many agents (nested teams included) and,
+   * for the first of them (the lead first, then those with a portrait), each one's name in the team, its line and its portrait.
+   * Served by the workspace itself, on any installation. A portrait's address is absolute and public (a plain `<img src>`).
+   * Refused (404) when the caller's app may not see that entity.
+   * GET /api/v1/faces/{entityId}
+   */
+  async fetchFaces(entityId: string): Promise<AgentivityFaces> {
+    const normalized = this.c.requireNormalizedId(entityId, 'Entity id');
+    const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1(`/faces/${encodeURIComponent(normalized)}`), { dataBody: true });
+    return parseFaces(data ?? {}, this.c.instanceUrl);
   }
 
   /** Note: returns identification/listing fields only — see {@link WorkflowEntity}. */

@@ -134,6 +134,25 @@ function AgentChat({ agentId }: { agentId: string }) {
 }
 ```
 
+### The faces of a team
+
+The workspace keeps who works in an agent or a team: each agent's name in the team, one line on what it does and its portrait.
+`client.entities.fetchFaces(entityId)` reads them (`GET /api/v1/faces/{entityId}`, the lead first), `useFaces(entityId)` in a
+component. A portrait's address is absolute and public, so a plain `<img src>` shows it; an agent without one has no
+`portraitUrl`, and the app draws its initials. Nothing comes from another service: it works on premises too.
+
+```tsx
+import { useFaces, faceAvatarResolver, ChatDiscussion } from '@agentivity-labs/sdk-react';
+
+function TeamChat({ teamId, controller, onSend }) {
+  const faces = useFaces(teamId); // undefined until read, or when the workspace cannot be reached
+  return <ChatDiscussion controller={controller} onSend={onSend} resolveMemberAvatar={faceAvatarResolver(faces)} />;
+}
+```
+
+`faceAvatarResolver(faces, fallback?)` finds a speaking member by its id, else by its name, and gives its portrait; any other
+keeps what `fallback` gives (an app's own colour), or the SDK's initials. `findFace(faces, { agentId, name })` finds one face.
+
 ### Graphs from JSON (a catalog, a preview, a documentation page)
 
 `TemplateGraph` draws a team (its members and how they work together) or a workflow (its flow) from the JSON alone: no run, no chat, no controller.
