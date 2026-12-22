@@ -49,6 +49,12 @@ export class RunsApi {
     waitForTurnMs?: number;
     /** Values sent with this turn, each with its type (a photo, a number…): an agent is given them as they are, every member of a team too. */
     values?: TypedValues;
+    /**
+     * The fields of its VibeApp Context (see `VibeAppContext`): what the application knows and it reads as `{{vibeapp.<field>}}` (a
+     * client id), never written in the conversation. Given again, a field takes its new value. A field it does not read is refused
+     * (`vibeapp_unknown_field`), one of another type too (`vibeapp_wrong_type`).
+     */
+    vibeApp?: TypedValues;
   }): Promise<SessionStartedResponse> {
     const entityId = this.c.requireNormalizedId(args.entityId, 'Entity id');
     const body: Record<string, unknown> = {
@@ -60,6 +66,7 @@ export class RunsApi {
     if (args.maxAgentIterations != null) body['maxAgentIterations'] = args.maxAgentIterations;
     if (args.images && args.images.length > 0) body['images'] = args.images;
     if (args.values && Object.keys(args.values).length > 0) body['values'] = args.values;
+    if (args.vibeApp && Object.keys(args.vibeApp).length > 0) body['vibeApp'] = args.vibeApp;
 
     // A turn that has given its reply may still be finishing (a team writes down what was said): the message waits for it and is
     // sent again, since a refusal ran nothing. A turn that waits for an answer is refused at once, as one still at work after the wait.
@@ -87,6 +94,15 @@ export class RunsApi {
   /** Closes a conversation, on purpose: from then on a message in it is refused (`execution_ended`). */
   async closeExecution(executionId: string): Promise<void> {
     await this.c.post<void>(AgentivityHttpCore.v1(`/executions/${executionId}/close`));
+  }
+
+  /**
+   * Gives the execution `executionId` fields of its VibeApp Context, without a message (one known once it goes on: a client just
+   * made). Given again, a field takes its new value. `PUT /api/v1/executions/{executionId}/vibeapp`.
+   */
+  async setVibeApp(executionId: string, fields: TypedValues): Promise<void> {
+    const normalized = this.c.requireNormalizedId(executionId, 'Execution id');
+    await this.c.put<void>(AgentivityHttpCore.v1(`/executions/${normalized}/vibeapp`), fields);
   }
 
   async pauseExecution(executionId: string): Promise<void> {

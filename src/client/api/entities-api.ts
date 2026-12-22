@@ -6,6 +6,7 @@ import { parseTeamStructure, type TeamStructure } from '../domain/team-definitio
 import { parseWorkflowEntity, type WorkflowEntity } from '../domain/workflow-models.js';
 import { parseWorkflowGraph, type WorkflowGraphStructure } from '../domain/workflow-graph-models.js';
 import { parseFaces, type AgentivityFaces } from '../domain/face-models.js';
+import { parseVibeAppContext, type VibeAppContext } from '../domain/vibeapp-context-models.js';
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
@@ -103,6 +104,16 @@ export class EntitiesApi {
     const normalized = this.c.requireNormalizedId(entityId, 'Entity id');
     const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1(`/faces/${encodeURIComponent(normalized)}`), { dataBody: true });
     return parseFaces(data ?? {}, this.c.instanceUrl);
+  }
+
+  /**
+   * The VibeApp Context of an agent, a team or a workflow (`entityId`): the fields its application gives it, beside its messages
+   * (see {@link VibeAppContext}). `GET /api/v1/vibeapp-context/{entityId}`.
+   */
+  async fetchVibeAppContext(entityId: string): Promise<VibeAppContext> {
+    const normalized = this.c.requireNormalizedId(entityId, 'Entity id');
+    const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1(`/vibeapp-context/${encodeURIComponent(normalized)}`), { dataBody: true });
+    return parseVibeAppContext(data ?? {});
   }
 
   /** Note: returns identification/listing fields only — see {@link WorkflowEntity}. */

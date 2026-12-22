@@ -101,6 +101,8 @@ export * from './client/domain/agent-models.js';
 export * from './client/domain/team-folder-models.js';
 export * from './client/domain/workflow-models.js';
 export * from './client/domain/typed-value.js';
+export { parseVibeAppContext } from './client/domain/vibeapp-context-models.js';
+export type { VibeAppContext, VibeAppContextField, VibeAppReader } from './client/domain/vibeapp-context-models.js';
 
 // ── Client: extras (platform client) ─────────────────────────────────────────
 export { ChatContextApi } from './client/extras/chat-context-api.js';

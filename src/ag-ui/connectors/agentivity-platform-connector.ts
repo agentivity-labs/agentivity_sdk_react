@@ -42,6 +42,11 @@ export interface AgUiStartRunOptions {
   executionId?: string;
   /** Cap on the number of agent iterations (backend-enforced). */
   maxAgentIterations?: number;
+  /**
+   * The fields of its VibeApp Context: what the application knows and it reads as `{{vibeapp.<field>}}` (a client id), never
+   * written in the conversation. Given again, a field takes its new value.
+   */
+  vibeApp?: TypedValues;
 }
 
 /** Options for {@link AgentivityPlatformConnector.sendMessage}. */
@@ -157,6 +162,7 @@ export class AgentivityPlatformConnector {
     const body: Record<string, unknown> = { entityId, input, enableHil: options?.enableHil ?? false };
     if (options?.executionId?.trim()) body['executionId'] = options.executionId.trim();
     if (options?.maxAgentIterations != null) body['maxAgentIterations'] = options.maxAgentIterations;
+    if (options?.vibeApp && Object.keys(options.vibeApp).length > 0) body['vibeApp'] = options.vibeApp;
     const data = await this.request<Record<string, unknown>>('POST', this.executionsBase, body);
     return parseRunHandle(data ?? {});
   }
@@ -218,6 +224,11 @@ export class AgentivityPlatformConnector {
       ...(options.responseText.trim() ? { response: options.responseText } : {}),
       ...(options.values && Object.keys(options.values).length > 0 ? { values: options.values } : {}),
     });
+  }
+
+  /** Gives the execution `executionId` fields of its VibeApp Context, without a message. Given again, a field takes its new value. */
+  async setVibeApp(executionId: string, fields: TypedValues): Promise<void> {
+    await this.request('PUT', `${this.executionsBase}/${executionId}/vibeapp`, fields);
   }
 
   // ── Conversation ─────────────────────────────────────────────────────────
