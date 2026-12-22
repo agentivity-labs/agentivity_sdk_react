@@ -55,6 +55,11 @@ export class RunsApi {
      * (`vibeapp_unknown_field`), one of another type too (`vibeapp_wrong_type`).
      */
     vibeApp?: TypedValues;
+    /**
+     * Tried without its application (a studio, a desk): each needed field of its VibeApp Context that is not given takes the demo value
+     * its setting says. An application gives its own values and leaves this unset.
+     */
+    vibeAppDemo?: boolean;
   }): Promise<SessionStartedResponse> {
     const entityId = this.c.requireNormalizedId(args.entityId, 'Entity id');
     const body: Record<string, unknown> = {
@@ -67,6 +72,7 @@ export class RunsApi {
     if (args.images && args.images.length > 0) body['images'] = args.images;
     if (args.values && Object.keys(args.values).length > 0) body['values'] = args.values;
     if (args.vibeApp && Object.keys(args.vibeApp).length > 0) body['vibeApp'] = args.vibeApp;
+    if (args.vibeAppDemo) body['vibeAppDemo'] = true;
 
     // A turn that has given its reply may still be finishing (a team writes down what was said): the message waits for it and is
     // sent again, since a refusal ran nothing. A turn that waits for an answer is refused at once, as one still at work after the wait.

@@ -47,6 +47,11 @@ export interface AgUiStartRunOptions {
    * written in the conversation. Given again, a field takes its new value.
    */
   vibeApp?: TypedValues;
+  /**
+   * Tried without its application (a studio, a desk): each needed field of its VibeApp Context that is not given takes the demo value
+   * its setting says. An application gives its own values and leaves this unset.
+   */
+  vibeAppDemo?: boolean;
 }
 
 /** Options for {@link AgentivityPlatformConnector.sendMessage}. */
@@ -163,6 +168,7 @@ export class AgentivityPlatformConnector {
     if (options?.executionId?.trim()) body['executionId'] = options.executionId.trim();
     if (options?.maxAgentIterations != null) body['maxAgentIterations'] = options.maxAgentIterations;
     if (options?.vibeApp && Object.keys(options.vibeApp).length > 0) body['vibeApp'] = options.vibeApp;
+    if (options?.vibeAppDemo) body['vibeAppDemo'] = true;
     const data = await this.request<Record<string, unknown>>('POST', this.executionsBase, body);
     return parseRunHandle(data ?? {});
   }
