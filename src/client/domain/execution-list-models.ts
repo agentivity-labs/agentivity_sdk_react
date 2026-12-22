@@ -1,3 +1,5 @@
+import { parseTypedValues, type TypedValues } from './typed-value';
+
 /** Who started an execution: a person of the workspace, a key, or a user of a key (`appUser`, then `keyId` and `userId` say which). */
 export type ExecutionStarterKind = 'person' | 'key' | 'appUser';
 
@@ -35,6 +37,11 @@ export interface ExecutionListItem {
   questions: number;
   /** Why it failed. */
   error?: string;
+  /**
+   * The fields its application gave it (its VibeApp Context, see `startExecution({ vibeApp })`), with their types: what it works on
+   * (a client), found back without writing it in a message.
+   */
+  vibeApp?: TypedValues;
 }
 
 /** A page of executions, newest first: `total` counts all those the filters keep. */
@@ -94,7 +101,18 @@ export function parseExecutionListItem(json: Record<string, unknown>): Execution
     question: text(json['question']),
     questions: typeof json['questions'] === 'number' ? json['questions'] : 0,
     error: text(json['error']),
+    vibeApp: vibeAppOf(json['vibeApp']),
   };
+}
+
+// The fields given, when they read as named values; none otherwise.
+function vibeAppOf(json: unknown): TypedValues | undefined {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return undefined;
+  try {
+    return parseTypedValues(json);
+  } catch {
+    return undefined;
+  }
 }
 
 export function parseExecutionPage(json: Record<string, unknown>): ExecutionPage {
