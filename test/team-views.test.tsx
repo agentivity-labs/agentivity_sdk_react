@@ -113,7 +113,7 @@ describe('TeamGraph', () => {
     expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(0);
   });
 
-  it('draws one branch per group of several — a junction, its name in capitals and a link to each member — and a hub link to it; a group of one is linked straight to the hub, its badge beside that link', () => {
+  it('draws one branch per group — its name in capitals outside the ring and a link from the hub to each member, no junction', () => {
     const controller = new ChatController();
     const grouped: AgUiTeamMember[] = [
       { memberEntityId: 'hub', displayName: 'Manager' },
@@ -124,15 +124,30 @@ describe('TeamGraph', () => {
     ];
     const { container } = render(<TeamGraph controller={controller} members={grouped} hubMemberId="hub" />);
 
-    // Advice has one member: no junction, one link from the hub (a junction for one member read as a second link), its badge kept.
-    expect(container.querySelectorAll('.ag-team-graph__junction')).toHaveLength(1);
+    expect(container.querySelectorAll('.ag-team-graph__junction')).toHaveLength(0);
     // Each group has a soft zone behind its members, Advice too; a member without a group has none.
     expect(container.querySelectorAll('.ag-team-graph__zone')).toHaveLength(2);
     expect([...container.querySelectorAll('.ag-team-graph__group')].map((g) => g.textContent)).toEqual(['BOOKING', 'ADVICE']);
-    // 4 members linked to their junction (or straight to the hub) + one link from the hub to Booking's junction.
-    expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(5);
+    // Each of the 4 members linked from the hub, once.
+    expect(container.querySelectorAll('.ag-team-graph__edge')).toHaveLength(4);
     // A branch wears its group's color.
     expect((container.querySelector('.ag-team-graph__branch') as SVGElement).style.color).not.toBe('');
+  });
+
+  it('puts every member on a true circle, and moves a name rather than its member', () => {
+    const controller = new ChatController();
+    const crowd: AgUiTeamMember[] = [
+      { memberEntityId: 'hub', displayName: 'Manager' },
+      ...['Flight', 'Hotel', 'Car Rental', 'Restaurant', 'Ground Transport', 'Travel Insurance'].map((name, i) => ({ memberEntityId: `b${i}`, displayName: name, group: 'Booking' })),
+      ...['Payment', 'Reservation'].map((name, i) => ({ memberEntityId: `m${i}`, displayName: name, group: 'Money' })),
+    ];
+    const { container } = render(<TeamGraph controller={controller} members={crowd} hubMemberId="hub" />);
+    const places = [...container.querySelectorAll('.ag-team-graph__backing')].map((backing) => backing.parentElement!)
+      .map((g) => g.getAttribute('transform')!.match(/translate\(([-\d.]+) ([-\d.]+)\)/)!)
+      .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+    const [hub, ...others] = places.slice(-1).concat(places.slice(0, -1));
+    const distances = others.map((p) => Math.hypot(p.x - hub!.x, p.y - hub!.y));
+    expect(Math.max(...distances) - Math.min(...distances)).toBeLessThan(0.5);
   });
 
   it('lights the links of a member in the run, and only those', () => {
@@ -146,8 +161,8 @@ describe('TeamGraph', () => {
     act(() => controller.feedEvent({ type: 'STEP_STARTED', stepName: 's', memberEntityId: 'a', displayName: 'Alpha' }));
 
     const status = [...container.querySelectorAll('.ag-team-graph__edge')].map((e) => e.getAttribute('data-status'));
-    expect(status.filter((s) => s === 'working')).toHaveLength(2); // hub → junction and junction → Alpha
-    expect(status.filter((s) => s === 'idle')).toHaveLength(1); // junction → Beta
+    expect(status.filter((s) => s === 'working')).toHaveLength(1); // hub → Alpha
+    expect(status.filter((s) => s === 'idle')).toHaveLength(1); // hub → Beta
   });
 
   it('zooms with the wheel, moves with a drag, and goes back to the fitted view with the fit button', () => {

@@ -60,8 +60,10 @@ export interface TeamGraphProps {
 /** The size the graph is designed at; a bigger or differently shaped box scales it up and spreads the ring to fill it. */
 const DESIGN = { width: 400, height: 380 };
 const MAX_SPAN = 1200;
-/** Where a group's junction sits, as a fraction of the ring. */
-const JUNCTION = 0.6;
+/** How far beyond the ring a group's badge sits, past its members. */
+const BADGE_BEYOND = 50;
+/** How wide a name may be, in design units: two names closer side by side would touch. */
+const NAME_ROOM = 80;
 const NODE_RADIUS = 13;
 const HUB_RADIUS = 21;
 const LABEL_MAX = 16;
@@ -84,18 +86,18 @@ interface Point {
 interface Placed {
   member: AgUiTeamMember;
   at: Point;
-  /** The curve from the group's junction (or from the hub, for a member without a group). */
-  from: Point;
-  bend: number;
+  /** Its direction from the center, in radians. */
+  angle: number;
+  /** Its name above it rather than below. */
+  labelAbove: boolean;
 }
 interface Branch {
   key?: string;
   /** The group's name as written by the team editor. */
   name?: string;
-  junction?: Point;
-  /** Where the group's badge is set: beside its junction, or for a group of one, at that place beside its link. */
+  /** Where the group's badge is set: outside the ring, past its members. */
   badge?: Point;
-  /** Direction of the junction from the center, in radians. */
+  /** Direction of the middle of the group from the center, in radians. */
   angle: number;
   members: Placed[];
 }
@@ -112,12 +114,10 @@ const frameOf = (width: number, height: number): Frame => ({
   width,
   height,
   center: { x: width / 2, y: height / 2 },
-  // The ring follows the box, but never stretches past 1.4 : 1 either way — a tall, narrow box gets a centered constellation,
-  // not a thread, and a wide, low one no links stretched across it.
+  // A true circle, as large as the box allows: a team is never drawn as an oval.
   ring: (() => {
-    const roomY = Math.max(height / 2 - 58, 85);
-    const x = Math.min(Math.max(width / 2 - 48, 100), roomY * 1.4);
-    return { x, y: Math.min(roomY, x * 1.4) };
+    const r = Math.min(Math.max(width / 2 - 48, 100), Math.max(height / 2 - 58, 85));
+    return { x: r, y: r };
   })(),
 });
 
@@ -146,12 +146,7 @@ const onRing = (frame: Frame, angle: number, scale = 1): Point => ({
   y: frame.center.y + frame.ring.y * scale * Math.sin(angle),
 });
 
-/** A curve from `a` to `b`, bent sideways by `bend` × its length — every link of the graph is one. */
-function curve(a: Point, b: Point, bend: number): string {
-  const { d } = curveParts(a, b, bend);
-  return d;
-}
-
+/** A curve from `a` to `b`, bent sideways by `bend` × its length. */
 function curveParts(a: Point, b: Point, bend: number): { d: string; control: Point } {
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
@@ -176,9 +171,24 @@ function arrowHead(tip: Point, control: Point): string {
 }
 
 /**
- * Lays the members out as a constellation: each group gets an angular sector of the ring in proportion to its size, a
- * junction dot on the way to it, and its members spread across the sector. A member without a group, or alone in its group,
- * is its own sector, linked straight to the hub.
+ * A link from the hub to a member: straight when the member is alone in its group, otherwise a curve that leaves the way its
+ * group lies and comes to the member along its own direction, so the links of a group part like branches. No junction: a link
+ * goes only between two members.
+ */
+function hubLink(center: Point, at: Point, groupAngle: number, angle: number, alone: boolean): string {
+  const f = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  if (alone) return `M${f(center)} L${f(at)}`;
+  const length = Math.hypot(at.x - center.x, at.y - center.y);
+  const leaves = { x: center.x + Math.cos(groupAngle) * length * 0.45, y: center.y + Math.sin(groupAngle) * length * 0.45 };
+  const comes = { x: at.x - Math.cos(angle) * length * 0.35, y: at.y - Math.sin(angle) * length * 0.35 };
+  return `M${f(center)} C${f(leaves)} ${f(comes)} ${f(at)}`;
+}
+
+/**
+ * Lays the members out as a constellation: each group gets an angular sector of the ring in proportion to its size and its
+ * members spread across the sector, every one on the ring. A name goes outside the ring (above a member of the upper half, below
+ * one of the lower half), and to the other side of its member when it would touch its neighbour's: the names move, never the
+ * members. A group's badge sits outside the ring, past its members.
  */
 function layout(others: AgUiTeamMember[], frame: Frame): Branch[] {
   const units: AgUiTeamMember[][] = [];
@@ -190,24 +200,26 @@ function layout(others: AgUiTeamMember[], frame: Frame): Branch[] {
   }
   const total = Math.max(others.length, 1);
   let cursor = -Math.PI / 2;
-  return units.map((unit) => {
+  const branches: Branch[] = units.map((unit) => {
     const grouped = !!teamGroupKey(unit[0]!.group);
     const sector = (2 * Math.PI * unit.length) / total;
     const middle = cursor + sector / 2;
-    // A group of one member has nothing to branch: its member is linked straight to the hub (a junction for one member read
-    // as a second link). Its badge stays, where the junction would be, beside that link.
-    const badge = grouped ? onRing(frame, middle, JUNCTION) : undefined;
-    const junction = unit.length > 1 ? badge : undefined;
+    const ring = onRing(frame, middle);
+    const badge = grouped ? { x: ring.x + Math.cos(middle) * BADGE_BEYOND, y: ring.y + Math.sin(middle) * BADGE_BEYOND } : undefined;
     const members = unit.map((member, i) => {
       const angle = cursor + (sector * (i + 0.5)) / unit.length;
-      const flare = unit.length > 1 ? (angle - middle) / sector : 0;
-      // A crowded group staggers its members on two rings, so their names never touch.
-      const scale = unit.length > 3 && i % 2 === 1 ? 0.82 : 1;
-      return { member, at: onRing(frame, angle, scale), from: junction ?? frame.center, bend: junction ? -flare * 0.9 : 0.12 };
+      return { member, at: onRing(frame, angle), angle, labelAbove: Math.sin(angle) < 0 };
     });
     cursor += sector;
-    return { key: grouped ? teamGroupKey(unit[0]!.group) : undefined, name: grouped ? unit[0]!.group?.trim() : undefined, junction, badge, angle: middle, members };
+    return { key: grouped ? teamGroupKey(unit[0]!.group) : undefined, name: grouped ? unit[0]!.group?.trim() : undefined, badge, angle: middle, members };
   });
+  // A name that would touch its neighbour's goes to the other side of its member.
+  const all = branches.flatMap((b) => b.members);
+  for (let i = 1; i < all.length; i++) {
+    const a = all[i]!, before = all[i - 1]!;
+    if (a.labelAbove === before.labelAbove && Math.abs(a.at.x - before.at.x) < NAME_ROOM && Math.abs(a.at.y - before.at.y) < NODE_RADIUS * 2) a.labelAbove = !a.labelAbove;
+  }
+  return branches;
 }
 
 const noSubscribe = () => () => {};
@@ -358,12 +370,6 @@ export function TeamGraph({ controller, members, hubMemberId, topology: topology
     );
   };
 
-  // A branch is lit as soon as one of its members is in the run.
-  const litStatus = (branch: Branch) => {
-    const all = branch.members.map((p) => statuses.get(p.member.memberEntityId));
-    return all.includes('working') ? 'working' : all.includes('waiting') ? 'waiting' : all.includes('done') ? 'done' : 'idle';
-  };
-
   const anyStatus = (...ids: string[]) => {
     const all = ids.map((id) => statuses.get(id));
     return all.includes('working') ? 'working' : all.includes('waiting') ? 'waiting' : all.includes('done') ? 'done' : 'idle';
@@ -456,17 +462,15 @@ export function TeamGraph({ controller, members, hubMemberId, topology: topology
                 )}
               />
             )}
-            {hub && branch.junction && <path className="ag-team-graph__edge ag-team-graph__edge--trunk" data-status={litStatus(branch)} d={curve(frame.center, branch.junction, 0.14)} />}
-            {(hub || branch.junction) &&
-              branch.members.map(({ member, at, from, bend }) => (
-              <path key={`edge-${member.memberEntityId}`} className="ag-team-graph__edge" data-status={statuses.get(member.memberEntityId) ?? 'idle'} d={curve(from, at, bend)} />
+            {hub &&
+              branch.members.map(({ member, at, angle }) => (
+              <path key={`edge-${member.memberEntityId}`} className="ag-team-graph__edge" data-status={statuses.get(member.memberEntityId) ?? 'idle'} d={hubLink(frame.center, at, branch.angle, angle, branch.members.length === 1)} />
               ))}
-            {branch.junction && <circle className="ag-team-graph__junction" data-status={litStatus(branch)} cx={branch.junction.x} cy={branch.junction.y} r={2.6} />}
-            {branch.badge && branch.name && <GroupLabel branch={branch} count={branch.members.length + (withHub ? 1 : 0)} />}
+            {branch.badge && branch.name && <GroupLabel branch={branch} count={branch.members.length + (withHub ? 1 : 0)} frame={frame} />}
           </g>
         );
       })}
-      {branches.flatMap((branch) => branch.members.map(({ member, at }) => node(member, at, NODE_RADIUS)))}
+      {branches.flatMap((branch) => branch.members.map(({ member, at, labelAbove }) => node(member, at, NODE_RADIUS, undefined, labelAbove)))}
       {hub && node(hub, frame.center, HUB_RADIUS)}
       </>}
       </g>
@@ -629,13 +633,12 @@ function ZoneMelt({ id, frame }: { id: string; frame: Frame }) {
   );
 }
 
-/** The group's badge — a pill with its color, its name in capitals and its size — set beside its junction, clear of the links. */
-function GroupLabel({ branch, count }: { branch: Branch; count: number }) {
-  const j = branch.badge!;
-  const width = pillWidth(branch.name!);
-  const px = -Math.sin(branch.angle);
-  const py = Math.cos(branch.angle);
-  return <GroupPill name={branch.name!} count={count} center={{ x: j.x + px * (width / 2 + 6), y: j.y + py * 13 }} />;
+/** The group's badge — a pill with its color, its name in capitals and its size — outside the ring past its members, kept inside the drawing. */
+function GroupLabel({ branch, count, frame }: { branch: Branch; count: number; frame: Frame }) {
+  const half = pillWidth(branch.name!) / 2 + 2;
+  const at = branch.badge!;
+  const center = { x: Math.min(Math.max(at.x, half), frame.width - half), y: Math.min(Math.max(at.y, 10), frame.height - 10) };
+  return <GroupPill name={branch.name!} count={count} center={center} />;
 }
 
 /** A group's name badge — a pill in the group's color: a dot, the name in capitals and the member count — centered on `center`. */

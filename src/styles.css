@@ -845,18 +845,6 @@ button.ag-team-progress__line:focus-visible {
   opacity: 0.6;
 }
 
-.ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__edge.ag-team-graph__edge--trunk {
-  stroke-width: 2.4;
-}
-
-.ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__junction {
-  opacity: 1;
-}
-
-.ag-team-graph__edge.ag-team-graph__edge--trunk {
-  stroke-width: 1.6;
-}
-
 /* A link is drawn in its branch's color: faint and dotted until its member is in the run, then solid. */
 .ag-team-graph__edge {
   fill: none;
@@ -981,15 +969,6 @@ button.ag-team-progress__line:focus-visible {
 .ag-team-graph__zone line,
 .ag-team-graph__zone polyline {
   fill: none;
-}
-
-.ag-team-graph__junction {
-  fill: currentColor;
-  opacity: 0.4;
-}
-
-.ag-team-graph__junction:not([data-status='idle']) {
-  opacity: 1;
 }
 
 .ag-team-graph__pill {
