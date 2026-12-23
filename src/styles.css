@@ -839,14 +839,16 @@ button.ag-team-progress__line:focus-visible {
   opacity: 1;
 }
 
-.ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__edge {
+.ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__edge,
+.ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__trunk {
   stroke-dasharray: none;
   stroke-width: 1.5;
   opacity: 0.6;
 }
 
 /* A link is drawn in its branch's color: faint and dotted until its member is in the run, then solid. */
-.ag-team-graph__edge {
+.ag-team-graph__edge,
+.ag-team-graph__trunk {
   fill: none;
   stroke: currentColor;
   stroke-width: 1;
@@ -855,19 +857,22 @@ button.ag-team-progress__line:focus-visible {
   opacity: 0.35;
 }
 
-.ag-team-graph__edge[data-status='done'] {
+.ag-team-graph__edge[data-status='done'],
+.ag-team-graph__trunk[data-status='done'] {
   stroke-width: 1.8;
   stroke-dasharray: none;
   opacity: 1;
 }
 
-.ag-team-graph__edge[data-status='waiting'] {
+.ag-team-graph__edge[data-status='waiting'],
+.ag-team-graph__trunk[data-status='waiting'] {
   stroke-width: 1.8;
   stroke-dasharray: none;
   opacity: 0.75;
 }
 
-.ag-team-graph__edge[data-status='working'] {
+.ag-team-graph__edge[data-status='working'],
+.ag-team-graph__trunk[data-status='working'] {
   stroke-width: 2.4;
   stroke-dasharray: 6 4;
   opacity: 1;
@@ -1098,7 +1103,8 @@ button.ag-team-progress__line:focus-visible {
   .ag-team-roster__member[data-status='working'] .ag-team-roster__avatar,
   .ag-team-graph__node[data-status='working'] .ag-team-graph__ring,
   .ag-team-graph__center[data-status='working'] .ag-team-graph__center-bubble,
-  .ag-team-graph__edge[data-status='working'] {
+  .ag-team-graph__edge[data-status='working'],
+  .ag-team-graph__trunk[data-status='working'] {
     animation: none;
   }
 }

@@ -171,17 +171,42 @@ function arrowHead(tip: Point, control: Point): string {
 }
 
 /**
- * A link from the hub to a member: straight when the member is alone in its group, otherwise a curve that leaves the way its
- * group lies and comes to the member along its own direction, so the links of a group part like branches. No junction: a link
- * goes only between two members.
+ * The links of a group from the hub to its members, around the group's way: one trunk from the hub, one arc around the hub
+ * inside the members, joined to the trunk by a rounded corner on each side that has members, then from the arc a branch with a
+ * rounded corner to each member. The trunk and the arc (`shared`, null when there is none) are drawn once; `branches` has one
+ * path per member, in their order. A member alone is linked straight.
  */
-function hubLink(center: Point, at: Point, groupAngle: number, angle: number, alone: boolean): string {
+function groupLinks(center: Point, members: { at: Point; angle: number }[], groupAngle: number): { shared: string | null; branches: string[] } {
   const f = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-  if (alone) return `M${f(center)} L${f(at)}`;
-  const length = Math.hypot(at.x - center.x, at.y - center.y);
-  const leaves = { x: center.x + Math.cos(groupAngle) * length * 0.45, y: center.y + Math.sin(groupAngle) * length * 0.45 };
-  const comes = { x: at.x - Math.cos(angle) * length * 0.35, y: at.y - Math.sin(angle) * length * 0.35 };
-  return `M${f(center)} C${f(leaves)} ${f(comes)} ${f(at)}`;
+  if (members.length === 1) return { shared: null, branches: [`M${f(center)} L${f(members[0]!.at)}`] };
+  const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const ring = members.reduce((sum, m) => sum + Math.hypot(m.at.x - center.x, m.at.y - center.y), 0) / members.length;
+  const arc = ring * 0.58;
+  const corner = ring * 0.09;
+  const cornerTurn = corner / arc;
+  const turns = members.map((m) => turnOf(m.angle - groupAngle));
+  const lowest = Math.min(...turns);
+  const highest = Math.max(...turns);
+  const mid = groupAngle + (lowest + highest) / 2;
+  const on = (radius: number, angle: number): Point => ({ x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius });
+  const trunkEnd = on(arc - corner, mid);
+  let shared = `M${f(center)} L${f(trunkEnd)}`;
+  for (const side of [-1, 1]) {
+    const far = (side < 0 ? lowest : highest) - (lowest + highest) / 2;
+    if (side * far <= cornerTurn * 0.5) continue;
+    let sweep = far - 2 * side * cornerTurn;
+    if (side * sweep < 0) sweep = 0;
+    const leaves = mid + side * cornerTurn;
+    shared += ` M${f(trunkEnd)} Q${f(on(arc, mid))} ${f(on(arc, leaves))} A${arc.toFixed(1)} ${arc.toFixed(1)} 0 0 ${side > 0 ? 1 : 0} ${f(on(arc, leaves + sweep))}`;
+  }
+  const branches = members.map((m, i) => {
+    const angle = groupAngle + turns[i]!;
+    const offMid = angle - mid;
+    if (Math.abs(offMid) < cornerTurn * 0.5) return `M${f(trunkEnd)} L${f(m.at)}`;
+    const side = Math.sign(offMid);
+    return `M${f(on(arc, angle - side * cornerTurn))} Q${f(on(arc, angle))} ${f(on(arc + corner, angle))} L${f(m.at)}`;
+  });
+  return { shared, branches };
 }
 
 /**
@@ -463,9 +488,17 @@ export function TeamGraph({ controller, members, hubMemberId, topology: topology
               />
             )}
             {hub &&
-              branch.members.map(({ member, at, angle }) => (
-              <path key={`edge-${member.memberEntityId}`} className="ag-team-graph__edge" data-status={statuses.get(member.memberEntityId) ?? 'idle'} d={hubLink(frame.center, at, branch.angle, angle, branch.members.length === 1)} />
-              ))}
+              (() => {
+                const links = groupLinks(frame.center, branch.members, branch.angle);
+                return (
+                  <>
+                    {links.shared && <path className="ag-team-graph__trunk" data-status={anyStatus(...branch.members.map((p) => p.member.memberEntityId))} d={links.shared} />}
+                    {branch.members.map(({ member }, i) => (
+                      <path key={`edge-${member.memberEntityId}`} className="ag-team-graph__edge" data-status={statuses.get(member.memberEntityId) ?? 'idle'} d={links.branches[i]} />
+                    ))}
+                  </>
+                );
+              })()}
             {branch.badge && branch.name && <GroupLabel branch={branch} count={branch.members.length + (withHub ? 1 : 0)} frame={frame} />}
           </g>
         );
