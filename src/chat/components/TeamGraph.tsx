@@ -182,18 +182,21 @@ function groupLinks(center: Point, members: { at: Point; angle: number }[], grou
   const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const ring = members.reduce((sum, m) => sum + Math.hypot(m.at.x - center.x, m.at.y - center.y), 0) / members.length;
   const arc = ring * 0.58;
-  const corner = ring * 0.09;
-  const cornerTurn = corner / arc;
+  const onTrunk = ((ring * 0.09) / arc) * 0.5;
   const turns = members.map((m) => turnOf(m.angle - groupAngle));
   const lowest = Math.min(...turns);
   const highest = Math.max(...turns);
   const mid = groupAngle + (lowest + highest) / 2;
+  // A corner takes at most half the way to the nearest member off the trunk, so the trunk's corner and the member's meet.
+  const offTrunk = turns.map((t) => Math.abs(t - (lowest + highest) / 2)).filter((d) => d >= onTrunk);
+  const cornerTurn = Math.min(onTrunk * 2, offTrunk.length === 0 ? onTrunk * 2 : Math.min(...offTrunk) / 2);
+  const corner = cornerTurn * arc;
   const on = (radius: number, angle: number): Point => ({ x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius });
   const trunkEnd = on(arc - corner, mid);
   let shared = `M${f(center)} L${f(trunkEnd)}`;
   for (const side of [-1, 1]) {
     const far = (side < 0 ? lowest : highest) - (lowest + highest) / 2;
-    if (side * far <= cornerTurn * 0.5) continue;
+    if (side * far < onTrunk) continue;
     let sweep = far - 2 * side * cornerTurn;
     if (side * sweep < 0) sweep = 0;
     const leaves = mid + side * cornerTurn;
@@ -202,7 +205,7 @@ function groupLinks(center: Point, members: { at: Point; angle: number }[], grou
   const branches = members.map((m, i) => {
     const angle = groupAngle + turns[i]!;
     const offMid = angle - mid;
-    if (Math.abs(offMid) < cornerTurn * 0.5) return `M${f(trunkEnd)} L${f(m.at)}`;
+    if (Math.abs(offMid) < onTrunk) return `M${f(trunkEnd)} L${f(m.at)}`;
     const side = Math.sign(offMid);
     return `M${f(on(arc, angle - side * cornerTurn))} Q${f(on(arc, angle))} ${f(on(arc + corner, angle))} L${f(m.at)}`;
   });

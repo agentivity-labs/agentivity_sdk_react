@@ -843,10 +843,11 @@ button.ag-team-progress__line:focus-visible {
 .ag-team-graph[data-resting='true'][data-run='none'] .ag-team-graph__trunk {
   stroke-dasharray: none;
   stroke-width: 1.5;
-  opacity: 0.6;
+  stroke: color-mix(in srgb, currentColor 60%, var(--ag-team-bg));
 }
 
-/* A link is drawn in its branch's color: faint and dotted until its member is in the run, then solid. */
+/* A link is drawn in its branch's color: faint and dotted until its member is in the run, then solid. Its shade is mixed with the
+   background, never see-through, so links that cross or join do not darken each other. */
 .ag-team-graph__edge,
 .ag-team-graph__trunk {
   fill: none;
@@ -854,28 +855,28 @@ button.ag-team-progress__line:focus-visible {
   stroke-width: 1;
   stroke-linecap: round;
   stroke-dasharray: 1.5 4;
-  opacity: 0.35;
+  stroke: color-mix(in srgb, currentColor 35%, var(--ag-team-bg));
 }
 
 .ag-team-graph__edge[data-status='done'],
 .ag-team-graph__trunk[data-status='done'] {
   stroke-width: 1.8;
   stroke-dasharray: none;
-  opacity: 1;
+  stroke: currentColor;
 }
 
 .ag-team-graph__edge[data-status='waiting'],
 .ag-team-graph__trunk[data-status='waiting'] {
   stroke-width: 1.8;
   stroke-dasharray: none;
-  opacity: 0.75;
+  stroke: color-mix(in srgb, currentColor 75%, var(--ag-team-bg));
 }
 
 .ag-team-graph__edge[data-status='working'],
 .ag-team-graph__trunk[data-status='working'] {
   stroke-width: 2.4;
   stroke-dasharray: 6 4;
-  opacity: 1;
+  stroke: currentColor;
   animation: ag-team-flow 0.9s linear infinite;
 }
 
