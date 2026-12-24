@@ -22,8 +22,10 @@ export interface TeamMemberPosition {
   memberType: string;
   displayName?: string;
   role?: string;
-  /** The icon the member wears — an {@link IconRef} into the platform's icon catalog (`GET /api/v1/icons`), chosen in the team editor or suggested when it was saved. */
+  /** The icon of the member's agent, team or workflow — an {@link IconRef} into the platform's icon catalog (`GET /api/v1/icons`), set in that entity's own editor. */
   icon?: IconRef;
+  /** The whole address of the portrait of the member's agent, team or workflow, when it has one. */
+  portraitUrl?: string;
   /** The group the team editor put this member in, if any. */
   group?: string;
 }
@@ -49,7 +51,9 @@ export interface TeamStructure {
   groupColors: Record<string, string>;
 }
 
-export function parseTeamMemberPosition(json: Record<string, unknown>): TeamMemberPosition {
+/** [baseUrl]: the platform's address, which makes a portrait's address whole. */
+export function parseTeamMemberPosition(json: Record<string, unknown>, baseUrl?: string): TeamMemberPosition {
+  const portrait = text(json['portrait']);
   return {
     topologyPositionId: text(json['topologyPositionId']) ?? '',
     memberEntityId: text(json['memberEntityId']) ?? '',
@@ -57,6 +61,7 @@ export function parseTeamMemberPosition(json: Record<string, unknown>): TeamMemb
     displayName: text(json['displayName']),
     role: text(json['role']),
     icon: parseIconRef(json['icon']),
+    portraitUrl: portrait ? wholeAddress(portrait, baseUrl) : undefined,
     group: text(json['group']),
   };
 }
@@ -71,13 +76,18 @@ function parseGroupColors(raw: unknown): Record<string, string> {
   return colors;
 }
 
-export function parseTeamStructure(json: Record<string, unknown>): TeamStructure {
+function wholeAddress(path: string, baseUrl: string | undefined): string {
+  if (/^https?:\/\//.test(path) || !baseUrl) return path;
+  return new URL(path.replace(/^\//, ''), baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`).toString();
+}
+
+export function parseTeamStructure(json: Record<string, unknown>, baseUrl?: string): TeamStructure {
   return {
     id: text(json['id']) ?? '',
     name: text(json['name']) ?? '',
     orchestratorId: text(json['orchestratorId']) ?? '',
     goal: text(json['goal']),
-    members: records(json['members']).map(parseTeamMemberPosition),
+    members: records(json['members']).map((m) => parseTeamMemberPosition(m, baseUrl)),
     connections: records(json['connections']).map((c) => ({
       fromTopologyPositionId: text(c['fromTopologyPositionId']) ?? '',
       toTopologyPositionId: text(c['toTopologyPositionId']) ?? '',

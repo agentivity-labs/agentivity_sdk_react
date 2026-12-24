@@ -139,6 +139,7 @@ export type { ChatActiveMemberIndicatorProps } from './chat/components/ChatActiv
 export { ChatActivityIndicator, chatActivityLabel, chatElapsedText } from './chat/components/ChatActivityIndicator.js';
 export type { ChatActivity, ChatActivityAnimation, ChatActivityIndicatorProps, ChatActivityStyle } from './chat/components/ChatActivityIndicator.js';
 export { MemberAvatar, resolveMemberAvatar } from './chat/components/member-avatar.js';
+export { PixelPicture, PixelCells, pixelDrawing, PIXEL_PALETTE } from './chat/components/pixel-picture.js';
 export type { AgUiChatMember, AgUiMemberAvatar } from './chat/components/member-avatar.js';
 export { ChatTeamProgress, defaultTeamProgressTexts } from './chat/components/ChatTeamProgress.js';
 export type { ChatTeamProgressProps, ChatTeamProgressTexts } from './chat/components/ChatTeamProgress.js';

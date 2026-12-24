@@ -179,7 +179,7 @@ describe('icon catalog', () => {
 });
 
 describe('drawing', () => {
-  it('an avatar with a catalog icon shows the glyph; an unknown icon falls back to initials', () => {
+  it('an avatar with a catalog icon shows the glyph; an unknown icon falls back to the picture drawn from its id', () => {
     const { container } = render(
       <>
         <MemberAvatar member={{ memberEntityId: 'a', displayName: 'Hotel Specialist' }} resolver={() => ({ icon: BED })} />
@@ -188,7 +188,8 @@ describe('drawing', () => {
     );
 
     expect(container.querySelectorAll('.ag-icon')).toHaveLength(1);
-    expect(screen.getByText('ZT')).toBeInTheDocument();
+    expect(screen.queryByText('ZT')).toBeNull();
+    expect(container.querySelectorAll('svg rect').length).toBeGreaterThan(0);
   });
 
   it('an emoji the app chose wins over the icon', () => {

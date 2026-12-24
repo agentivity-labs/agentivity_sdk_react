@@ -90,7 +90,7 @@ export class EntitiesApi {
    */
   async fetchTeam(teamId: string): Promise<TeamStructure> {
     const data = await this.c.get<Record<string, unknown>>(AgentivityHttpCore.v1(`/agentic/teams/${teamId.trim()}`));
-    return parseTeamStructure(data ?? {});
+    return parseTeamStructure(data ?? {}, this.c.instanceUrl);
   }
 
   /**

@@ -31,8 +31,10 @@ export interface AgUiTeamMember {
   displayName: string;
   /** Short caption under the member in `TeamGraph`; defaults to `displayName` without its trailing role word ("Flight Specialist" → "Flight"), truncated to fit. */
   label?: string;
-  /** The icon the team editor gave this member (a reference into the platform's icon catalog). Drawn when the app's own avatar resolver has nothing for this member. */
+  /** The icon of the member's agent, team or workflow (a reference into the platform's icon catalog), set in that entity's own editor. Drawn when the app's own avatar resolver has nothing for this member and it has no portrait. */
   icon?: IconRef;
+  /** The whole address of the portrait of the member's agent, team or workflow, when it has one. Drawn before its icon. */
+  imageUrl?: string;
   /** The group the team editor put this member in; members of a group are drawn together and share a color. */
   group?: string;
   /** The color the team editor chose for this member's group (`#RRGGBB`); absent = the default color. */
@@ -44,10 +46,10 @@ export interface AgUiTeamMember {
   topology?: AgUiTeamTopology;
 }
 
-/** A team's saved definition, ready for `TeamRoster` / `TeamGraph`: one member each, with the icon and group the team editor set. */
+/** A team's saved definition, ready for `TeamRoster` / `TeamGraph`: one member each, with how its entity looks and the group the team editor set. */
 export function teamMembersFromStructure(team: TeamStructure): AgUiTeamMember[] {
   const topology = teamTopology(team);
-  return team.members.map((m) => ({ memberEntityId: m.memberEntityId, displayName: m.displayName ?? m.memberEntityId, icon: m.icon, group: m.group, groupColor: team.groupColors[teamGroupKey(m.group) ?? ''], topology }));
+  return team.members.map((m) => ({ memberEntityId: m.memberEntityId, displayName: m.displayName ?? m.memberEntityId, icon: m.icon, imageUrl: m.portraitUrl, group: m.group, groupColor: team.groupColors[teamGroupKey(m.group) ?? ''], topology }));
 }
 
 const TOPOLOGY_KINDS: Record<string, AgUiTeamTopologyKind> = {
@@ -100,7 +102,16 @@ type AvatarResolver = (member: AgUiChatMember) => AgUiMemberAvatar | undefined;
 export function memberAvatarFor(member: AgUiTeamMember, groupColor: string | undefined, resolver?: AvatarResolver): AvatarResolver {
   return (chatMember) => {
     const resolved = resolver?.(chatMember);
-    return { imageUrl: resolved?.imageUrl, emoji: resolved?.emoji, icon: resolved?.icon ?? member.icon, color: resolved?.color ?? groupColor, initials: resolved?.initials };
+    // How its entity looks, unless the app draws it its own way: its portrait, else its icon, else the picture drawn from its id.
+    const own = resolved?.imageUrl !== undefined || resolved?.emoji !== undefined || resolved?.icon !== undefined;
+    return {
+      imageUrl: resolved?.imageUrl ?? (own ? undefined : member.imageUrl),
+      emoji: resolved?.emoji,
+      icon: resolved?.icon ?? member.icon,
+      color: resolved?.color ?? groupColor,
+      initials: resolved?.initials,
+      seed: resolved?.seed ?? member.memberEntityId,
+    };
   };
 }
 

@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { ChatController, TeamMemberStatus } from '../chat-controller.js';
 import { resolveMemberAvatar as resolveAvatar, type AgUiChatMember, type AgUiMemberAvatar } from './member-avatar.js';
-import { Icon } from '../../icons/Icon.js';
+import { Icon, iconGlyph } from '../../icons/Icon.js';
+import { PixelCells } from './pixel-picture.js';
 import { materialIcon } from '../../icons/icon-ref.js';
 import { groupColorOverrides, orderByGroup, teamGroupColors, teamGroupKey } from './team-groups.js';
 import { memberAvatarFor, teamMemberShortName, teamMemberStatusText, type AgUiTeamMember, type AgUiTeamTopology } from './team-member.js';
@@ -373,7 +374,9 @@ export function TeamGraph({ controller, members, hubMemberId, topology: topology
         ) : (
           <>
             <polygon className="ag-team-graph__hex" points={hexPoints(hexRadius)} style={border} />
-            {!avatar.emoji && avatar.icon ? (
+            {!avatar.emoji && iconGlyph(avatar.icon) === undefined && avatar.seed ? (
+              <PixelCells seed={avatar.seed} size={radius * 0.95} x={-radius * 0.475} y={-radius * 0.475} />
+            ) : !avatar.emoji && avatar.icon ? (
               <Icon icon={avatar.icon} x={-glyphSize / 2} y={-glyphSize / 2} size={glyphSize} className="ag-team-graph__glyph" style={colorStyle} fallback={initials} />
             ) : (
               <>{avatar.emoji ? glyphText(avatar.emoji) : initials}</>
